@@ -1,37 +1,61 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { Mark, Wordmark } from "@/components/brand";
 import { ButtonLink } from "@/components/ui/button";
-import { school } from "@/content/school";
-import { isLive } from "@/lib/stage";
 import { sq } from "@/messages/sq";
 
-/** Pages without content yet are left out of the live site's menus. */
-export const siteLinks = [
-  { href: "/kurset", label: sq.nav.courses, ready: true },
-  { href: "/cmimet", label: sq.nav.prices, ready: school.prices !== null },
-  { href: "/rreth-nesh", label: sq.nav.about, ready: true },
-  { href: "/kontakt", label: sq.nav.contact, ready: school.contact !== null },
-].filter((link) => link.ready || !isLive);
+type SiteLink = { href: string; label: string };
 
-export function SiteHeader() {
+export function SiteHeader({ links }: { links: SiteLink[] }) {
+  const pathname = usePathname();
+  // Remembers the page it was opened on, so following a link closes the menu.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
+
   return (
-    <header className="page flex flex-wrap items-center justify-between gap-x-6 py-4">
-      <Link href="/" className="inline-flex min-h-11 items-center font-heading text-lg font-bold">
-        {sq.site.name}
-      </Link>
-      <ButtonLink href="/testi" className="order-1 sm:order-2">
-        {sq.nav.test}
-      </ButtonLink>
-      <nav aria-label={sq.nav.label} className="order-2 -mx-2 w-full sm:order-1 sm:ml-auto sm:w-auto">
-        <ul className="flex flex-wrap">
-          {siteLinks.map(({ href, label }) => (
-            <li key={href}>
-              <Link href={href} className="inline-flex min-h-11 items-center px-2 underline-offset-4 hover:underline">
-                {label}
-              </Link>
-            </li>
+    <header
+      className="bg-gold"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setOpenOn(null);
+      }}
+    >
+      <div className="page flex flex-wrap items-center justify-between gap-x-6 py-4">
+        <Link href="/" className="inline-flex min-h-11 items-center gap-2.5">
+          <Mark />
+          <Wordmark />
+        </Link>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="menu"
+          onClick={() => setOpenOn(open ? null : pathname)}
+          className="min-h-11 rounded-full border-2 border-ink px-4 font-semibold md:hidden"
+        >
+          {open ? sq.nav.close : sq.nav.open}
+        </button>
+        <nav
+          id="menu"
+          aria-label={sq.nav.label}
+          className={`${open ? "flex" : "hidden"} w-full flex-col items-start gap-1 pt-6 pb-4 md:flex md:w-auto md:flex-row md:items-center md:gap-2 md:p-0`}
+        >
+          {links.map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined}
+              className="inline-flex min-h-12 items-center text-3xl font-semibold decoration-3 underline-offset-8 hover:underline aria-[current=page]:underline md:min-h-11 md:px-3 md:text-base"
+            >
+              {label}
+            </Link>
           ))}
-        </ul>
-      </nav>
+          <ButtonLink href="/testi" variant="dark" className="mt-4 md:mt-0 md:ml-3">
+            {sq.nav.test}
+          </ButtonLink>
+        </nav>
+      </div>
     </header>
   );
 }

@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { AnswerDots } from "@/components/brand";
+import { CorrectedWords, splitGap } from "@/components/correction";
+import { Chevron } from "@/components/faq";
 import { ShareButton } from "@/components/test/share-button";
 import { Todo } from "@/components/todo";
 import { ButtonLink } from "@/components/ui/button";
@@ -24,151 +27,188 @@ export default async function ResultPage() {
   const t = sq.result;
 
   return (
-    <div className="page flex max-w-3xl flex-col gap-16">
-      <section className="flex flex-col items-start gap-5 pt-8 sm:pt-12">
-        <p className="text-muted">{t.title}</p>
-        <h1 className="text-4xl leading-tight sm:text-5xl">{course ? t.course(course) : t.beyond}</h1>
-        <p className="text-lg">{course ? sq.levels[course].meaning : t.beyondText}</p>
-        <p>{result.completedLevel ? t.completed(result.completedLevel) : t.completedNone}</p>
-        <p className="text-muted">
-          {t.confidence[result.confidence](result.answered)} {t.official}
-        </p>
-        <div className="flex flex-wrap items-start gap-3">
-          {course && <ButtonLink href={`/kurset/${course.toLowerCase()}`}>{t.courseLink(course)}</ButtonLink>}
-          <ShareButton level={course ?? "B2+"} />
+    <>
+      <div className="bg-gold">
+        <div className="page grid gap-10 pt-8 pb-12 sm:pt-14 sm:pb-16 lg:grid-cols-[1.6fr_1fr] lg:items-end">
+          <div className="flex flex-col items-start gap-5 text-lg">
+            <p>{t.title}</p>
+            <h1 className="display text-6xl sm:text-8xl">{course ? t.course(course) : t.beyond}</h1>
+            <p className="max-w-prose">{course ? sq.levels[course].meaning : t.beyondText}</p>
+            <p className="max-w-prose">{result.completedLevel ? t.completed(result.completedLevel) : t.completedNone}</p>
+            <div className="flex flex-wrap items-start gap-3">
+              {course && (
+                <ButtonLink href={`/kurset/${course.toLowerCase()}`} variant="dark">
+                  {t.courseLink(course)}
+                </ButtonLink>
+              )}
+              <ShareButton level={course ?? "B2+"} />
+            </div>
+          </div>
+          <p className="max-w-prose">
+            {t.confidence[result.confidence](result.answered)} {t.official}
+          </p>
         </div>
-      </section>
+      </div>
 
-      <section className="flex flex-col gap-4">
-        <h2 className="text-3xl">{t.skills}</h2>
-        <dl className="border-t border-ink/20">
-          {report.skills.map(({ group, correct, answered }) => (
-            <div key={group} className="flex flex-wrap justify-between gap-x-4 border-b border-ink/20 py-3">
-              <dt>{t.skillGroups[group]}</dt>
-              <dd className="font-semibold">
-                {t.score(correct, answered)}
-                {answered < MIN_ANSWERS_FOR_SCORE && (
-                  <span className="font-normal text-muted">, {t.fewAnswers}</span>
-                )}
-              </dd>
+      <div className="page flex flex-col gap-20 py-14 lg:py-20">
+        <section className="flex flex-col gap-8">
+          <h2 className={sectionTitle}>{t.skills}</h2>
+          <dl className="grid gap-4 md:grid-cols-3">
+            {report.skills.map(({ group, correct, answered }) => (
+              <div key={group} className="flex flex-col gap-3 rounded-3xl bg-white p-6">
+                <dt className="font-heading text-2xl font-bold">{t.skillGroups[group]}</dt>
+                <dd className="mt-auto flex flex-col gap-2">
+                  <AnswerDots correct={correct} answered={answered} />
+                  <span>
+                    {t.score(correct, answered)}
+                    {answered < MIN_ANSWERS_FOR_SCORE && `, ${t.fewAnswers}`}
+                  </span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {report.mistakes.length > 0 && (
+            <nav aria-label={t.jump} className="flex flex-wrap items-center gap-3">
+              <span aria-hidden>{t.jump}</span>
+              <ButtonLink href="#gabimet" variant="secondary">
+                {t.jumpMistakes}
+              </ButtonLink>
+              <ButtonLink href="#plani" variant="secondary">
+                {t.jumpPlan}
+              </ButtonLink>
+            </nav>
+          )}
+        </section>
+
+        <section id="gabimet" className="flex scroll-mt-6 flex-col gap-12">
+          <h2 className={sectionTitle}>{report.mistakes.length ? t.mistakes(report.mistakes.length) : t.noMistakes}</h2>
+          {report.weakTopics.map((topic) => (
+            <div key={topic.key} className="grid gap-5 lg:grid-cols-[1fr_2fr] lg:gap-10">
+              <div className="flex flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
+                <h3 className="text-3xl">{topic.title}</h3>
+                <details className="group rounded-2xl bg-sand">
+                  <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl px-5 py-3 font-semibold">
+                    {t.help}
+                    <Chevron />
+                  </summary>
+                  <p className="px-5 pb-5">{topic.help}</p>
+                </details>
+              </div>
+              <div className="flex flex-col gap-4">
+                {report.mistakes
+                  .filter((mistake) => mistake.question.topic === topic.key)
+                  .map((mistake) => (
+                    <Mistake key={mistake.question.key} mistake={mistake} />
+                  ))}
+              </div>
             </div>
           ))}
-        </dl>
-      </section>
+        </section>
 
-      <section className="flex flex-col gap-6">
-        <h2 className="text-3xl">{report.mistakes.length ? t.mistakes(report.mistakes.length) : t.noMistakes}</h2>
-        {report.weakTopics.map((topic) => (
-          <div key={topic.key} className="flex flex-col gap-4">
-            <h3 className="text-xl">{topic.title}</h3>
-            {report.mistakes
-              .filter((mistake) => mistake.question.topic === topic.key)
-              .map((mistake) => (
-                <Mistake key={mistake.question.key} mistake={mistake} />
-              ))}
-            <details className="rounded-lg bg-sand px-5">
-              <summary className="min-h-11 cursor-pointer py-3 font-semibold">{t.help}</summary>
-              <p className="pb-5">{topic.help}</p>
-            </details>
+        <section id="plani" className="grid scroll-mt-6 gap-8 lg:grid-cols-[1fr_2fr] lg:gap-10">
+          <div className="flex flex-col gap-4">
+            <h2 className={sectionTitle}>{t.plan}</h2>
+            <p className="max-w-prose text-lg">{report.mistakes.length ? t.planLead : t.planLeadNoMistakes}</p>
           </div>
-        ))}
-      </section>
+          <ol className="flex flex-col gap-3">
+            {report.plan.map((day) => (
+              <PlanItem key={day.day} day={day} hasMistakes={report.mistakes.length > 0} />
+            ))}
+          </ol>
+        </section>
 
-      <section className="flex flex-col gap-6">
-        <h2 className="text-3xl">{t.plan}</h2>
-        <p>{report.mistakes.length ? t.planLead : t.planLeadNoMistakes}</p>
-        <ol className="border-t-2 border-ink">
-          {report.plan.map((day) => (
-            <PlanItem key={day.day} day={day} hasMistakes={report.mistakes.length > 0} />
-          ))}
-        </ol>
-      </section>
-
-      <section className="flex flex-col items-start gap-4">
-        {(school.contact || !isLive) && <h2 className="text-3xl">{t.register}</h2>}
-        {school.contact ? (
-          <>
-            <p className="max-w-prose">{t.registerText}</p>
-            <ButtonLink
-              href={whatsappLink(school.contact.whatsapp, t.registerMessage(course, sq.test.goals[session.goal]))}
-            >
-              {t.registerButton}
-            </ButtonLink>
-          </>
-        ) : (
-          <Todo what={t.registerMissing} />
-        )}
-        <ButtonLink href="/testi" variant="secondary">
-          {t.again}
-        </ButtonLink>
-      </section>
-    </div>
+        <section className="on-dark flex flex-col items-start gap-5 rounded-3xl bg-ink p-7 text-cream sm:p-12">
+          {(school.contact || !isLive) && <h2 className={sectionTitle}>{t.register}</h2>}
+          {school.contact ? (
+            <>
+              <p className="max-w-prose text-lg">{t.registerText}</p>
+              <ButtonLink
+                href={whatsappLink(school.contact.whatsapp, t.registerMessage(course, sq.test.goals[session.goal]))}
+              >
+                {t.registerButton}
+              </ButtonLink>
+            </>
+          ) : (
+            <Todo what={t.registerMissing} />
+          )}
+          <ButtonLink href="/testi" variant="light">
+            {t.again}
+          </ButtonLink>
+        </section>
+      </div>
+    </>
   );
 }
 
+const sectionTitle = "display text-5xl sm:text-6xl";
+
 function Mistake({ mistake: { question, given, solution } }: { mistake: MarkedAnswer }) {
   const t = sq.result;
+  const prompt = question.type === "order" ? null : question.prompt;
+  const gap = prompt ? splitGap(prompt) : null;
+  const words = <CorrectedWords wrong={given} right={solution} />;
   return (
-    <article className="flex flex-col gap-4 rounded-lg bg-white p-5">
-      {question.type === "order" ? (
-        <h4 className="font-semibold">{t.orderPrompt}</h4>
+    <article className="flex flex-col gap-4 rounded-3xl bg-white p-6">
+      {question.type === "reading" && (
+        <p lang="de" className="rounded-2xl bg-cream p-4 whitespace-pre-line">
+          {question.passage}
+        </p>
+      )}
+      {gap ? (
+        <h4 lang="de" className={sentenceClass}>
+          {gap[0]}
+          {words}
+          {gap[1]}
+        </h4>
       ) : (
         <>
-          {question.type === "reading" && (
-            <p lang="de" className="text-muted whitespace-pre-line">
-              {question.passage}
-            </p>
-          )}
-          <h4 lang="de" className="font-semibold">
-            {question.prompt}
+          <h4 lang={prompt ? "de" : undefined} className="text-lg font-semibold">
+            {prompt ?? t.orderPrompt}
           </h4>
+          <p lang="de" className={sentenceClass}>
+            {words}
+          </p>
         </>
       )}
-      <dl className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <dt className="text-sm text-muted">✗ {t.yourAnswer}</dt>
-          <dd className="text-red">{given ? <del lang="de">{given}</del> : t.unknown}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-muted">✓ {t.correctAnswer}</dt>
-          <dd lang="de" className="font-semibold text-success">
-            {solution}
-          </dd>
-        </div>
-      </dl>
-      <p>
+      {!given && <p className="font-semibold text-red">{t.unknownAnswer}</p>}
+      <p className="text-lg text-pretty">
         <strong>{t.why}:</strong> {question.explanation}
       </p>
     </article>
   );
 }
 
+const sentenceClass = "font-heading text-2xl leading-relaxed font-bold";
+
 function PlanItem({ day, hasMistakes }: { day: PlanDay; hasMistakes: boolean }) {
   const t = sq.result;
   return (
-    <li className="border-b-2 border-ink">
-      <details>
-        <summary className="grid min-h-11 cursor-pointer grid-cols-[4.5rem_1fr] gap-x-3 py-4">
-          <span className="text-muted">{t.day(day.day)}</span>
-          <span className="font-semibold">
+    <li>
+      <details className="group rounded-3xl bg-white">
+        <summary className="flex min-h-16 cursor-pointer items-center gap-4 rounded-3xl px-5 py-4">
+          <span className="shrink-0 rounded-full bg-gold px-3 py-1 font-semibold">{t.day(day.day)}</span>
+          <span className="flex-1 text-lg font-semibold">
             {day.kind === "review" ? t.reviewTitle : `${t.kinds[day.kind]}: ${day.topic.title}`}
           </span>
+          <Chevron />
         </summary>
-        <div className="flex flex-col gap-4 pb-6">
+        <div className="flex flex-col gap-5 px-5 pb-6">
           {day.kind === "review" ? (
             <p>{hasMistakes ? t.reviewText : t.reviewTextNoMistakes}</p>
           ) : (
             <>
-              <p>{day.exercise.text}</p>
+              <p className="max-w-prose">{day.exercise.text}</p>
               <ol className="flex flex-col gap-3">
                 {day.exercise.tasks.map(([prompt, answer]) => (
-                  <li key={prompt} className="rounded-lg bg-white p-4">
-                    <p className="font-semibold">{prompt}</p>
+                  <li key={prompt} className="rounded-2xl bg-cream px-4 pt-4 pb-1">
+                    <p className="text-lg font-semibold">{prompt}</p>
                     <details>
                       <summary className="flex min-h-11 cursor-pointer items-center text-red underline underline-offset-4">
                         {t.showAnswer}
                       </summary>
-                      <p>{answer}</p>
+                      <p className="pb-3">
+                        <span className="rounded-md bg-gold box-decoration-clone px-1.5 font-semibold">{answer}</span>
+                      </p>
                     </details>
                   </li>
                 ))}

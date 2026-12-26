@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { answerExaminer } from "@/app/(site)/provimi/actions";
+import { AnswerDots, WaitingDots } from "@/components/brand";
+import { Chevron } from "@/components/faq";
+import { PageIntro } from "@/components/page-intro";
 import { OptionCard } from "@/components/test/option-card";
+import { DraftNote } from "@/components/todo";
 import { Button } from "@/components/ui/button";
 import { demoExam, demoTasks, type ExamTask } from "@/content/exam/b1";
 import type { ExamResult } from "@/lib/exam/evaluate";
@@ -31,14 +35,29 @@ export function Exam({ topicHelp }: { topicHelp: TopicHelp }) {
       />
     );
   }
-  if (task) return <Conversation task={task} onFinish={(turns, result) => setReport({ turns, result })} />;
-  return <Intro onStart={setTask} />;
+  if (task) {
+    return (
+      <div className="mx-auto w-full max-w-2xl px-5 pt-6">
+        <Conversation task={task} onFinish={(turns, result) => setReport({ turns, result })} />
+      </div>
+    );
+  }
+  return (
+    <>
+      <PageIntro title={t.title}>
+        <p>{t.lead}</p>
+      </PageIntro>
+      <div className="page py-14 lg:py-20">
+        <Intro onStart={setTask} />
+      </div>
+    </>
+  );
 }
 
 function Intro({ onStart }: { onStart: (task: ExamTask) => void }) {
   return (
     <form
-      className="flex flex-col gap-8"
+      className="flex flex-col gap-12"
       onSubmit={(event) => {
         event.preventDefault();
         const key = new FormData(event.currentTarget).get("task");
@@ -46,18 +65,28 @@ function Intro({ onStart }: { onStart: (task: ExamTask) => void }) {
         if (task) onStart(task);
       }}
     >
-      <ol className="flex list-decimal flex-col gap-2 pl-5">
-        {t.steps.map((step) => (
-          <li key={step}>{step}</li>
-        ))}
-      </ol>
-      <p className="rounded-lg border-2 border-dashed border-red px-4 py-3 text-red">{t.sampleNote}</p>
+      <DraftNote>{t.sampleNote}</DraftNote>
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-4 font-heading text-2xl font-bold">{t.chooseTask}</legend>
-        {demoTasks.map((task) => (
-          <OptionCard key={task.key} name="task" value={task.key} label={task.title} lang="de" />
-        ))}
+        <legend className="display mb-6 text-4xl">{t.chooseTask}</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {demoTasks.map((task) => (
+            <OptionCard key={task.key} name="task" value={task.key} label={task.title} lang="de" />
+          ))}
+        </div>
       </fieldset>
+      <section className="flex flex-col gap-6">
+        <h2 className="display text-4xl">{t.howTitle}</h2>
+        <ol className="grid gap-6 text-lg sm:grid-cols-2">
+          {t.steps.map((step, index) => (
+            <li key={step} className="flex gap-4">
+              <span aria-hidden className="display w-8 shrink-0 text-5xl text-red">
+                {index + 1}
+              </span>
+              {step}
+            </li>
+          ))}
+        </ol>
+      </section>
       <Button type="submit" className="self-start">
         {t.start}
       </Button>
@@ -76,6 +105,7 @@ function Conversation({ task, onFinish }: { task: ExamTask; onFinish: (turns: Tu
   const [error, setError] = useState<string | null>(null);
   const result = useRef<ExamResult | null>(null);
   const end = useRef<HTMLDivElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
   const answers = turns.filter((turn) => turn.speaker === "student").length;
   const number = Math.min(answers + 1, demoExam.studentTurns);
 
@@ -117,9 +147,13 @@ function Conversation({ task, onFinish }: { task: ExamTask; onFinish: (turns: Tu
     };
   }, [line]);
 
+  // Keep the last message above the controls, which cover the bottom of the screen.
   useEffect(() => {
-    if (lines > 1 || phase === "review") end.current?.scrollIntoView({ block: "end" });
-  }, [lines, phase]);
+    if (!end.current || !controls.current) return;
+    if (lines === 1 && !typing && (phase === "speaking" || phase === "ready")) return;
+    end.current.style.scrollMarginBottom = `${controls.current.offsetHeight + 16}px`;
+    end.current.scrollIntoView({ block: "end" });
+  }, [lines, phase, typing]);
 
   async function record() {
     setError(null);
@@ -158,11 +192,15 @@ function Conversation({ task, onFinish }: { task: ExamTask; onFinish: (turns: Tu
 
   return (
     <div className="flex flex-col gap-6">
-      <details open className="rounded-lg bg-sand px-5">
-        <summary className="min-h-11 cursor-pointer py-3 font-semibold">
-          {t.task}: <span lang="de">{task.title}</span>
+      <h1 className="sr-only">{t.title}</h1>
+      <details open className="group rounded-3xl bg-sand">
+        <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-3xl px-6 py-4 text-lg font-semibold">
+          <span>
+            {t.task}: <span lang="de">{task.title}</span>
+          </span>
+          <Chevron />
         </summary>
-        <div lang="de" className="flex flex-col gap-3 pb-5">
+        <div lang="de" className="flex flex-col gap-3 px-6 pb-6">
           <p>{task.situation}</p>
           <ul className="list-disc pl-5">
             {task.points.map((point) => (
@@ -172,34 +210,49 @@ function Conversation({ task, onFinish }: { task: ExamTask; onFinish: (turns: Tu
         </div>
       </details>
 
-      <p className="text-muted">{t.progress(number, demoExam.studentTurns)}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <AnswerDots correct={answers} answered={demoExam.studentTurns} />
+        <p className="font-semibold">{t.progress(number, demoExam.studentTurns)}</p>
+      </div>
       <ol aria-live="polite" className="flex flex-col gap-3">
         {turns.map((turn, index) => (
           <TurnItem key={index} turn={turn} />
         ))}
       </ol>
+      <div ref={end} />
 
-      <div ref={end} className="flex scroll-mb-6 flex-col gap-4">
-        <p role="status" className="flex items-center gap-2 font-semibold empty:hidden">
-          {phase === "listening" && <span aria-hidden className="size-3 rounded-full bg-red motion-safe:animate-pulse" />}
+      {/* The controls stay at the bottom of the screen while the conversation scrolls. */}
+      <div
+        ref={controls}
+        className={`on-dark sticky bottom-0 -mx-5 flex flex-col gap-4 rounded-t-3xl p-6 text-cream transition-colors ${phase === "listening" ? "bg-red" : "bg-ink"}`}
+      >
+        <p role="status" className="flex items-center gap-3 text-lg font-semibold empty:hidden">
+          {status && <WaitingDots />}
           {status}
         </p>
-        <p role="alert" className="text-red empty:hidden">
+        <p role="alert" className="font-semibold empty:hidden">
           {error}
         </p>
 
         {phase === "ready" && !typing && (
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Button onClick={record}>{t.speak}</Button>
-            <Button variant="secondary" onClick={() => setTyping(true)}>
+          <div className="flex flex-col gap-3">
+            <Button onClick={record} className="min-h-16 gap-3 text-xl">
+              <Microphone />
+              {t.speak}
+            </Button>
+            <Button variant="light" onClick={() => setTyping(true)}>
               {t.typeInstead}
             </Button>
           </div>
         )}
-        {phase === "listening" && <Button onClick={recorder.stop}>{t.stop}</Button>}
+        {phase === "listening" && (
+          <Button onClick={recorder.stop} className="min-h-16 text-xl">
+            {t.stop}
+          </Button>
+        )}
         {phase === "review" && (
           <>
-            <div className="rounded-lg border-2 border-ink bg-white p-4">
+            <div className="rounded-2xl bg-white p-4 text-ink">
               <p className="text-sm text-muted">{t.heard}</p>
               <p lang="de">{draft}</p>
             </div>
@@ -207,7 +260,7 @@ function Conversation({ task, onFinish }: { task: ExamTask; onFinish: (turns: Tu
               <Button onClick={send}>{t.send}</Button>
               {!repeated && (
                 <Button
-                  variant="secondary"
+                  variant="light"
                   onClick={() => {
                     setRepeated(true);
                     void record();
@@ -237,13 +290,13 @@ function Conversation({ task, onFinish }: { task: ExamTask; onFinish: (turns: Tu
                 autoCorrect="off"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
-                className="rounded-lg border-2 border-ink bg-white p-4"
+                className="rounded-2xl bg-white p-4 text-lg text-ink"
               />
             </label>
             <div className="flex flex-col gap-3 sm:flex-row">
               <Button type="submit">{t.send}</Button>
               <Button
-                variant="secondary"
+                variant="light"
                 onClick={() => {
                   setTyping(false);
                   setDraft("");
@@ -270,12 +323,25 @@ function Conversation({ task, onFinish }: { task: ExamTask; onFinish: (turns: Tu
   );
 }
 
+function Microphone() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className="size-6" fill="none" stroke="currentColor" strokeWidth="2.5">
+      <rect x="8.5" y="2" width="7" height="12" rx="3.5" fill="currentColor" stroke="none" />
+      <path d="M5 11a7 7 0 0 0 14 0M12 18v4" />
+    </svg>
+  );
+}
+
 export function TurnItem({ turn }: { turn: Turn }) {
   const examiner = turn.speaker === "examiner";
   return (
-    <li className={`max-w-[85%] rounded-lg p-4 ${examiner ? "bg-white" : "self-end border-2 border-ink"}`}>
-      <p className="text-sm text-muted">{examiner ? t.examiner : t.you}</p>
-      <p lang="de">{turn.text}</p>
+    <li
+      className={`max-w-[88%] rounded-3xl px-5 py-4 ${examiner ? "rounded-bl-md bg-white" : "self-end rounded-br-md bg-gold"}`}
+    >
+      <p className="text-sm">{examiner ? t.examiner : t.you}</p>
+      <p lang="de" className="text-lg">
+        {turn.text}
+      </p>
     </li>
   );
 }

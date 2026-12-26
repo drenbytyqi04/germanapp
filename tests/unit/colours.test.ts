@@ -30,6 +30,8 @@ describe("colour tokens", () => {
     ["success", "cream"],
     ["success", "white"],
     ["cream", "ink"],
+    ["cream", "red"],
+    ["white", "red"],
   ])("%s text on %s meets WCAG AA", (text, background) => {
     expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
   });

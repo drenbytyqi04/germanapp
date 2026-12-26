@@ -6,10 +6,12 @@ export const metadata: Metadata = { title: sq.notFound.title };
 
 export default function NotFound() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col items-start justify-center gap-6 px-5 py-12">
-      <h1 className="text-3xl leading-tight sm:text-5xl">{sq.notFound.title}</h1>
-      <p className="text-muted">{sq.notFound.text}</p>
-      <ButtonLink href="/">{sq.notFound.backHome}</ButtonLink>
+    <div className="bg-gold">
+    <main className="page flex min-h-dvh flex-col items-start justify-center gap-6 py-12">
+      <h1 className="display text-6xl sm:text-8xl">{sq.notFound.title}</h1>
+      <p className="text-lg">{sq.notFound.text}</p>
+      <ButtonLink href="/" variant="dark">{sq.notFound.backHome}</ButtonLink>
     </main>
+    </div>
   );
 }

@@ -15,10 +15,13 @@ export default function ContactPage() {
   const { contact, social } = school;
   if (!contact && isLive) notFound();
   return (
-    <div className="page flex flex-col gap-10">
-      <PageIntro title={sq.contact.title} lead={sq.contact.lead} />
+    <>
+      <PageIntro title={sq.contact.title}>
+        <p>{sq.contact.lead}</p>
+      </PageIntro>
+      <div className="page flex flex-col gap-10 py-14 lg:py-20">
       {contact ? (
-        <dl className="flex flex-col gap-4">
+        <dl className="flex flex-col gap-6 text-xl">
           <div>
             <dt className="text-muted">{sq.contact.whatsapp}</dt>
             <dd>
@@ -45,7 +48,7 @@ export default function ContactPage() {
       )}
       {social && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-xl">{sq.contact.social}</h2>
+          <h2 className="text-3xl">{sq.contact.social}</h2>
           <div className="flex gap-6">
             <a className={linkClass} href={social.instagram}>
               Instagram
@@ -56,6 +59,7 @@ export default function ContactPage() {
           </div>
         </section>
       )}
-    </div>
+      </div>
+    </>
   );
 }

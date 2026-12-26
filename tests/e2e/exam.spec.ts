@@ -25,7 +25,12 @@ test("a visitor speaks four times and sees the evaluation", async ({ page }) => 
   for (let number = 1; number <= 4; number++) {
     await expect(page.getByText(t.progress(number, 4))).toBeVisible();
     await button(page, t.speak).click();
-    await expect(page.getByText(/Po të dëgjoj/)).toBeVisible();
+    const status = page.getByText(/Po të dëgjoj/);
+    await expect(status).toBeVisible();
+    // The question must stay readable above the controls while the visitor answers.
+    const question = await page.getByRole("listitem").filter({ hasText: t.examiner }).last().boundingBox();
+    expect(question!.y).toBeGreaterThanOrEqual(0);
+    expect(question!.y + question!.height).toBeLessThan((await status.boundingBox())!.y);
     await button(page, t.stop).click();
     await expect(page.getByText(t.heard)).toBeVisible();
     await expectNoSideScroll(page);

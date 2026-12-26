@@ -29,7 +29,7 @@ export function ShareButton({ level }: { level: string }) {
       <Button variant="secondary" onClick={share}>
         {sq.result.share}
       </Button>
-      <p role="status" className="text-sm text-muted">
+      <p role="status" className="text-sm">
         {message || sq.result.shareNote}
       </p>
     </div>

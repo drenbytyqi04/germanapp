@@ -25,11 +25,21 @@
   h1,
   h2,
   h3 {
-    @apply font-heading font-bold text-balance;
+    @apply font-heading font-extrabold text-balance;
+    font-stretch: 82%;
+    letter-spacing: -0.015em;
+  }
+
+  summary {
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-ink);
+    outline: 3px solid var(--focus, var(--color-ink));
     outline-offset: 3px;
   }
 
@@ -46,5 +56,42 @@
 }
 
 @utility page {
-  @apply mx-auto w-full max-w-5xl px-5;
+  @apply mx-auto w-full max-w-6xl px-5;
+}
+
+/* Large type for headlines and level names. */
+@utility display {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-stretch: 76%;
+  letter-spacing: -0.025em;
+  line-height: 0.95;
+}
+
+/* For ink and red areas, where the ink focus ring would not be seen. */
+@utility on-dark {
+  --focus: var(--color-gold);
+}
+
+/* The two dots take turns while the visitor waits. */
+@utility dot-wait {
+  animation: dot-wait 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes dot-wait {
+  to {
+    transform: translateY(-45%);
+  }
+}
+
+/* The teacher's red pen: drawn when an answer is wrong. */
+@utility pen-stroke {
+  clip-path: inset(-50% 0);
+  animation: pen-stroke 0.35s ease-out both;
+}
+
+@keyframes pen-stroke {
+  from {
+    clip-path: inset(-50% 100% -50% 0);
+  }
 }

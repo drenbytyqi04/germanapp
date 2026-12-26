@@ -1,3 +1,7 @@
+import { AnswerDots } from "@/components/brand";
+import { CorrectedWords } from "@/components/correction";
+import { PageIntro } from "@/components/page-intro";
+import { DraftNote } from "@/components/todo";
 import { Button } from "@/components/ui/button";
 import type { ExamResult } from "@/lib/exam/evaluate";
 import { CRITERIA, type Turn } from "@/lib/exam/schema";
@@ -21,27 +25,26 @@ export function ExamReport({
   onAgain: () => void;
 }) {
   return (
-    <div className="flex flex-col gap-12">
-      <section className="flex flex-col gap-4">
-        <h2 className="text-3xl">{result.status === "scored" ? t.percent(result.percent) : t[result.status]}</h2>
+    <>
+      <PageIntro title={result.status === "scored" ? t.percent(result.percent) : t[result.status]}>
         <p>{result.status === "scored" ? t.disclaimer : t.noScore[result.status]}</p>
-        {result.status === "scored" && (
-          <p className="rounded-lg border-2 border-dashed border-red px-4 py-3 text-red">{t.sampleNote}</p>
-        )}
-      </section>
+      </PageIntro>
+      <div className="page flex flex-col gap-16 py-14 lg:py-20">
+        {result.status === "scored" && <DraftNote>{t.sampleNote}</DraftNote>}
 
       {result.status === "scored" && (
         <>
           <section className="flex flex-col gap-4">
-            <h2 className="text-2xl">{t.criteriaTitle}</h2>
-            <dl className="border-t border-ink/20">
+            <h2 className="display text-4xl sm:text-5xl">{t.criteriaTitle}</h2>
+            <dl className="grid gap-4 md:grid-cols-2">
               {CRITERIA.map((key) => (
-                <div key={key} className="border-b border-ink/20 py-3">
-                  <dt className="flex justify-between gap-4 font-semibold">
-                    <span>{t.criteria[key]}</span>
-                    <span>{t.score(result.evaluation.criteria[key].score)}</span>
-                  </dt>
-                  <dd className="text-muted">{result.evaluation.criteria[key].reason_sq}</dd>
+                <div key={key} className="flex flex-col gap-3 rounded-3xl bg-white p-6">
+                  <dt className="font-heading text-2xl font-bold">{t.criteria[key]}</dt>
+                  <dd className="flex items-center gap-3 font-semibold">
+                    <AnswerDots correct={result.evaluation.criteria[key].score} answered={5} />
+                    {t.score(result.evaluation.criteria[key].score)}
+                  </dd>
+                  <dd>{result.evaluation.criteria[key].reason_sq}</dd>
                 </div>
               ))}
             </dl>
@@ -49,24 +52,13 @@ export function ExamReport({
           </section>
 
           <section className="flex flex-col gap-4">
-            <h2 className="text-2xl">{t.mistakes}</h2>
+            <h2 className="display text-4xl sm:text-5xl">{t.mistakes}</h2>
             {result.evaluation.mistakes.length === 0 && <p>{t.noMistakes}</p>}
             {result.evaluation.mistakes.map((mistake) => (
-              <article key={mistake.said} className="flex flex-col gap-3 rounded-lg bg-white p-5">
-                <dl className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <dt className="text-sm text-muted">✗ {t.said}</dt>
-                    <dd className="text-red">
-                      <del lang="de">{mistake.said}</del>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-sm text-muted">✓ {sq.result.correctAnswer}</dt>
-                    <dd lang="de" className="font-semibold text-success">
-                      {mistake.correct}
-                    </dd>
-                  </div>
-                </dl>
+              <article key={mistake.said} className="flex flex-col gap-3 rounded-3xl bg-white p-6">
+                <p lang="de" className="font-heading text-2xl leading-relaxed font-bold">
+                  <CorrectedWords wrong={mistake.said} right={mistake.correct} />
+                </p>
                 <p>
                   <strong>{sq.result.why}:</strong> {mistake.explanation_sq}
                 </p>
@@ -88,8 +80,8 @@ export function ExamReport({
       )}
 
       <section className="flex flex-col gap-4">
-        <h2 className="text-2xl">{t.transcript}</h2>
-        <ol className="flex flex-col gap-3">
+        <h2 className="display text-4xl sm:text-5xl">{t.transcript}</h2>
+        <ol className="flex max-w-2xl flex-col gap-3">
           {turns.map((turn, index) => (
             <TurnItem key={index} turn={turn} />
           ))}
@@ -98,15 +90,16 @@ export function ExamReport({
       <Button variant="secondary" className="self-start" onClick={onAgain}>
         {t.again}
       </Button>
-    </div>
+      </div>
+    </>
   );
 }
 
 function List({ title, items }: { title: string; items: string[] }) {
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="text-2xl">{title}</h2>
-      <ul className="list-disc pl-5">
+      <h2 className="display text-4xl sm:text-5xl">{title}</h2>
+      <ul className="list-disc pl-5 text-lg">
         {items.map((item) => (
           <li key={item}>{item}</li>
         ))}

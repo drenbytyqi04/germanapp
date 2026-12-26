@@ -4,6 +4,7 @@ import { sq } from "@/messages/sq";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
+  axes: ["opsz", "wdth"],
   subsets: ["latin", "latin-ext"],
   variable: "--font-bricolage",
 });
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
   description: sq.site.description,
 };
 
-export const viewport: Viewport = { themeColor: "#F9F0E9" };
+export const viewport: Viewport = { themeColor: "#FFCC00" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

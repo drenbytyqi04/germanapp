@@ -8,12 +8,16 @@ export const metadata: Metadata = { title: sq.courses.title, description: sq.cou
 
 export default function CoursesPage() {
   return (
-    <div className="page flex flex-col items-start gap-10">
-      <PageIntro title={sq.courses.title} lead={sq.courses.lead} />
-      <div className="w-full">
+    <>
+      <PageIntro title={sq.courses.title}>
+        <p>{sq.courses.lead}</p>
+        <ButtonLink href="/testi" variant="dark">
+          {sq.home.startTest}
+        </ButtonLink>
+      </PageIntro>
+      <div className="page py-14 lg:py-20">
         <CourseList />
       </div>
-      <ButtonLink href="/testi">{sq.home.startTest}</ButtonLink>
-    </div>
+    </>
   );
 }

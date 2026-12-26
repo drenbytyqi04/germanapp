@@ -28,3 +28,18 @@ test("unknown page explains itself and leads home", async ({ page }) => {
   await link.click();
   await expect(page).toHaveURL("/");
 });
+
+test("the homepage corrects a wrong word and explains it", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: sq.home.tryIt.wrong, exact: true }).click();
+  await expect(page.getByText(sq.home.tryIt.reason)).toBeVisible();
+  await expect(page.locator("del")).toHaveText(sq.home.tryIt.wrong);
+});
+
+test("the phone menu opens and closes after choosing a page", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: sq.nav.open }).click();
+  await page.getByRole("navigation").getByRole("link", { name: sq.nav.courses }).click();
+  await expect(page).toHaveURL("/kurset");
+  await expect(page.getByRole("button", { name: sq.nav.open })).toHaveAttribute("aria-expanded", "false");
+});
