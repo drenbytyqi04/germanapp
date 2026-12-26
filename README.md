@@ -35,6 +35,10 @@ The first `e2e` run on a new computer needs `npx playwright install chromium`.
 
 Until the database is connected, a level test lives in a cookie in the visitor's browser and nothing is stored on the server.
 
+## Oral exam
+
+`/provimi` runs the B1 demo with sample answers from `lib/exam/sample.ts` and is a 404 on the live site. `lib/ai/types.ts` holds the interfaces the real providers will implement. Before it opens (`examIsOpen` in `lib/stage.ts`): choose the providers, connect the database for limits and cost tracking, name the providers on the privacy page and have the teacher approve `content/exam/b1.ts`.
+
 ## Database
 
 Not in use yet.

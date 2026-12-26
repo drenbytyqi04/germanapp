@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { sq } from "../../messages/sq";
 import { expectNoSideScroll } from "./helpers";
 
-for (const path of ["/", "/kurset", "/kurset/a1", "/cmimet", "/rreth-nesh", "/kontakt", "/privatesia", "/testi"]) {
+for (const path of ["/", "/kurset", "/kurset/a1", "/cmimet", "/rreth-nesh", "/kontakt", "/privatesia", "/testi", "/provimi"]) {
   test(`${path} is Albanian and fits a phone`, async ({ page }) => {
     const response = await page.goto(path);
     expect(response!.status()).toBe(200);

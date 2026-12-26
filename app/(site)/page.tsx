@@ -3,7 +3,7 @@ import { CourseList } from "@/components/course-list";
 import { Todo } from "@/components/todo";
 import { ButtonLink } from "@/components/ui/button";
 import { school } from "@/content/school";
-import { isLive } from "@/lib/stage";
+import { examIsOpen, isLive } from "@/lib/stage";
 import { sq } from "@/messages/sq";
 
 export default function HomePage() {
@@ -16,8 +16,8 @@ export default function HomePage() {
           <p className="max-w-prose text-lg text-muted">{home.lead}</p>
           <div className="flex flex-wrap gap-3">
             <ButtonLink href="/testi">{home.startTest}</ButtonLink>
-            <ButtonLink href="/kurset" variant="secondary">
-              {home.seeCourses}
+            <ButtonLink href={examIsOpen ? "/provimi" : "/kurset"} variant="secondary">
+              {examIsOpen ? home.tryExam : home.seeCourses}
             </ButtonLink>
           </div>
         </div>
