@@ -41,6 +41,8 @@ npx supabase@3.8.0 db reset
 
 Vercel builds a preview for every pull request and deploys `main` to production. Functions run in Frankfurt (`vercel.json`). Previews use the development database and production uses its own; never mix them.
 
+To set it up, import this repository at [vercel.com/new](https://vercel.com/new) and keep the detected Next.js settings. No environment variables are needed until Phase 1; after that, set the ones in `.env.example` separately for Preview and Production.
+
 ## Pinned versions
 
 - **TypeScript 6**: `eslint-config-next` does not support 7 yet.
