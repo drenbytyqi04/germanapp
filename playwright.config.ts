@@ -4,6 +4,7 @@ const url = "http://localhost:3100";
 
 export default defineConfig({
   testDir: "tests/e2e",
+  fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: { baseURL: url, trace: "retain-on-failure" },
