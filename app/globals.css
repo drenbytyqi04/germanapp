@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-ink: #161412;
+  --color-gold: #ffcc00;
+  --color-red: #b8291a;
+  --color-cream: #f9f0e9;
+  --color-sand: #fcedb8;
+  --color-white: #ffffff;
+  --color-muted: #5a524b;
+  --color-success: #1f6b3a;
+}
+
+@theme inline {
+  --font-heading: var(--font-bricolage), sans-serif;
+  --font-sans: var(--font-instrument), sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-cream font-sans text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-heading font-extrabold text-balance;
+    font-stretch: 82%;
+    letter-spacing: -0.015em;
+  }
+
+  summary {
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus, var(--color-ink));
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility page {
+  @apply mx-auto w-full max-w-6xl px-5;
+}
+
+/* Large type for headlines and level names. */
+@utility display {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-stretch: 76%;
+  letter-spacing: -0.025em;
+  line-height: 0.95;
+}
+
+/* For ink and red areas, where the ink focus ring would not be seen. */
+@utility on-dark {
+  --focus: var(--color-gold);
+}
+
+/* The two dots take turns while the visitor waits. */
+@utility dot-wait {
+  animation: dot-wait 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes dot-wait {
+  to {
+    transform: translateY(-45%);
+  }
+}
+
+/* The teacher's red pen: drawn when an answer is wrong. */
+@utility pen-stroke {
+  clip-path: inset(-50% 0);
+  animation: pen-stroke 0.35s ease-out both;
+}
+
+@keyframes pen-stroke {
+  from {
+    clip-path: inset(-50% 100% -50% 0);
+  }
+}
