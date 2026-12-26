@@ -232,8 +232,14 @@ export const sq = {
     copied: "Teksti u kopjua",
     copyFailed: "Nuk u kopjua. Provo përsëri.",
     again: "Bëje testin përsëri",
-    register: "Regjistrimi",
-    registerMissing: "TODO: formulari i regjistrimit hapet kur të lidhet baza e të dhënave",
+    register: "Regjistrohu",
+    registerText: "Hapet WhatsApp me një mesazh gati. E sheh dhe e ndryshon para se ta dërgosh, dhe gabimet e tua nuk përfshihen.",
+    registerButton: "Na shkruaj në WhatsApp",
+    registerMessage: (level: string | null, goal: string) =>
+      level
+        ? `Përshëndetje! Testi më rekomandoi kursin ${level}. Pse po mësoj gjermanisht: ${goal}. Dua të di më shumë për regjistrimin.`
+        : `Përshëndetje! Në test e kalova nivelin B2. Pse po mësoj gjermanisht: ${goal}. Dua të di çfarë më rekomandoni.`,
+    registerMissing: "numri i WhatsApp-it, që vizitori të regjistrohet nga rezultati",
   },
   privacy: {
     title: "Privatësia",

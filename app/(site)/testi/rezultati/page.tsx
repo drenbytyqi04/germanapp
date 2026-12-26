@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ShareButton } from "@/components/test/share-button";
+import { Todo } from "@/components/todo";
 import { ButtonLink } from "@/components/ui/button";
+import { school } from "@/content/school";
 import { isLive, testIsOpen } from "@/lib/stage";
 import { buildReport, MIN_ANSWERS_FOR_SCORE, type PlanDay } from "@/lib/test/report";
 import { readSession, replay, type MarkedAnswer } from "@/lib/test/session";
+import { whatsappLink } from "@/lib/whatsapp";
 import { sq } from "@/messages/sq";
 
 export const metadata: Metadata = { title: sq.result.title, robots: { index: false } };
@@ -82,11 +85,18 @@ export default async function ResultPage() {
       </section>
 
       <section className="flex flex-col items-start gap-4">
-        {!isLive && (
+        {(school.contact || !isLive) && <h2 className="text-3xl">{t.register}</h2>}
+        {school.contact ? (
           <>
-            <h2 className="text-3xl">{t.register}</h2>
-            <p className="rounded-lg border-2 border-dashed border-red px-4 py-3 text-red">{t.registerMissing}</p>
+            <p className="max-w-prose">{t.registerText}</p>
+            <ButtonLink
+              href={whatsappLink(school.contact.whatsapp, t.registerMessage(course, sq.test.goals[session.goal]))}
+            >
+              {t.registerButton}
+            </ButtonLink>
           </>
+        ) : (
+          <Todo what={t.registerMissing} />
         )}
         <ButtonLink href="/testi" variant="secondary">
           {t.again}

@@ -4,6 +4,7 @@ import { PageIntro } from "@/components/page-intro";
 import { Todo } from "@/components/todo";
 import { school } from "@/content/school";
 import { isLive } from "@/lib/stage";
+import { whatsappLink } from "@/lib/whatsapp";
 import { sq } from "@/messages/sq";
 
 export const metadata: Metadata = { title: sq.contact.title, description: sq.contact.lead };
@@ -21,7 +22,7 @@ export default function ContactPage() {
           <div>
             <dt className="text-muted">{sq.contact.whatsapp}</dt>
             <dd>
-              <a className={linkClass} href={`https://wa.me/${contact.whatsapp.replace(/\D/g, "")}`}>
+              <a className={linkClass} href={whatsappLink(contact.whatsapp)}>
                 {contact.whatsapp}
               </a>
             </dd>

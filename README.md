@@ -29,6 +29,7 @@ The first `e2e` run on a new computer needs `npx playwright install chromium`.
 
 - `content/bank/`: test questions, explanations, help for Albanian speakers and plan exercises, one file per level.
 - `BANK_APPROVED` in `content/bank/index.ts` keeps the level test closed on the live site until the teacher has checked everything. Previews and local runs always show the drafts.
+- `npm run review -- <file.pdf>` writes the whole bank as a PDF for the teacher to check.
 - Listening questions stay out of the test until their `audio` field points to a recording in `public/`. The teacher records the `script`.
 - `content/school.ts`: prices, contact details, teacher and course dates. `null` shows a TODO locally and in previews and hides the block on the live site.
 
