@@ -98,7 +98,9 @@ function Conversation({ task, onFinish }: { task: ExamTask; onFinish: (turns: Tu
   });
 
   // The start button sits below the tasks; begin with the chosen task in view.
-  useEffect(() => window.scrollTo(0, 0), []);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   // The newest line is always from the examiner when this runs: read it, then hand over.
   const lines = turns.length;
