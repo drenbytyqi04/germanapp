@@ -3,10 +3,12 @@ import { redirect } from "next/navigation";
 import { AnswerDots } from "@/components/brand";
 import { CorrectedWords, splitGap } from "@/components/correction";
 import { Chevron } from "@/components/faq";
+import { RegistrationForm } from "@/components/registration/registration-form";
 import { ShareButton } from "@/components/test/share-button";
 import { Todo } from "@/components/todo";
 import { ButtonLink } from "@/components/ui/button";
 import { school } from "@/content/school";
+import { registrationIsOpen } from "@/lib/registration";
 import { isLive, testIsOpen } from "@/lib/stage";
 import { buildReport, MIN_ANSWERS_FOR_SCORE, type PlanDay } from "@/lib/test/report";
 import { readSession, replay, type MarkedAnswer } from "@/lib/test/session";
@@ -25,6 +27,7 @@ export default async function ResultPage() {
   const course = result.recommendedCourse;
   const report = buildReport(marked, result);
   const t = sq.result;
+  const open = registrationIsOpen();
 
   return (
     <>
@@ -118,7 +121,12 @@ export default async function ResultPage() {
         </section>
 
         <section className="on-dark flex flex-col items-start gap-5 rounded-3xl bg-ink p-7 text-cream sm:p-12">
-          {(school.contact || !isLive) && <h2 className={sectionTitle}>{t.register}</h2>}
+          {(open || school.contact || !isLive) && <h2 className={sectionTitle}>{t.register}</h2>}
+          {open && (
+            <div className="w-full max-w-2xl">
+              <RegistrationForm known={{ level: course ?? "above_B2", goal: session.goal }} />
+            </div>
+          )}
           {school.contact ? (
             <>
               <p className="max-w-prose text-lg">{t.registerText}</p>
@@ -129,7 +137,7 @@ export default async function ResultPage() {
               </ButtonLink>
             </>
           ) : (
-            <Todo what={t.registerMissing} />
+            !open && <Todo what={t.registerMissing} />
           )}
           <ButtonLink href="/testi" variant="light">
             {t.again}

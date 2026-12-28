@@ -5,6 +5,7 @@ import { TryIt } from "@/components/home/try-it";
 import { Todo } from "@/components/todo";
 import { ButtonLink } from "@/components/ui/button";
 import { school } from "@/content/school";
+import { registrationIsOpen } from "@/lib/registration";
 import { examIsOpen, isLive } from "@/lib/stage";
 import { sq } from "@/messages/sq";
 
@@ -99,10 +100,16 @@ export default function HomePage() {
           <p className="text-lg">{home.register.text}</p>
           <div className="flex flex-wrap gap-3">
             <ButtonLink href="/testi">{home.startTest}</ButtonLink>
-            {(school.contact || !isLive) && (
-              <ButtonLink href="/kontakt" variant="light">
-                {home.register.contact}
+            {registrationIsOpen() ? (
+              <ButtonLink href="/regjistrohu" variant="light">
+                {sq.registration.title}
               </ButtonLink>
+            ) : (
+              (school.contact || !isLive) && (
+                <ButtonLink href="/kontakt" variant="light">
+                  {home.register.contact}
+                </ButtonLink>
+              )
             )}
           </div>
         </div>
