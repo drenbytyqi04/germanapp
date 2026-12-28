@@ -7,6 +7,8 @@ export const demoExam = {
   level: "B1",
   /** The exam ends after this many answers, which is about two minutes of talking. */
   studentTurns: 4,
+  /** Demo exams one visitor may start in a day. TODO: the owner confirms this. */
+  demosPerDay: 5,
   /** Percent. TODO: the teacher confirms these. */
   weights: { task: 25, interaction: 25, vocabulary: 25, grammar: 25 },
 } as const;

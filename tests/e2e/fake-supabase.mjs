@@ -7,6 +7,7 @@ const roles = { "admin@example.test": "admin", "teacher@example.test": "teacher"
 const leads = [];
 const attempts = new Map();
 const reviews = new Map();
+const aiCalls = [];
 
 const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
 const token = (email) =>
@@ -40,6 +41,26 @@ createServer(async (request, response) => {
       const count = (attempts.get(p_key_hash) ?? 0) + 1;
       attempts.set(p_key_hash, count);
       return reply(200, count <= p_limit);
+    }
+    case "POST /rest/v1/rpc/start_ai_call": {
+      if (!fromServer) return reply(401, {});
+      const { p_feature, p_max_cost_micros, p_daily_budget_micros } = JSON.parse(body);
+      if (p_max_cost_micros > p_daily_budget_micros) return reply(200, null);
+      aiCalls.push(p_feature);
+      return reply(200, randomUUID());
+    }
+    case "POST /rest/v1/rpc/finish_ai_call":
+      return fromServer ? reply(204) : reply(401, {});
+    case "GET /rest/v1/ai_usage_daily": {
+      const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade" }).format(new Date());
+      const rows = [...new Set(aiCalls)].map((feature) => ({
+        day,
+        feature,
+        calls: aiCalls.filter((call) => call === feature).length,
+        audio_seconds: 0,
+        cost_micros: 850_000 / new Set(aiCalls).size,
+      }));
+      return reply(200, isAdmin ? rows : []);
     }
     case "POST /auth/v1/token": {
       const input = JSON.parse(body);

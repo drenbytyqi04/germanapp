@@ -31,6 +31,17 @@ select pg_temp.check_that('first two attempts pass', public.take_rate_limit('x',
 select pg_temp.check_that('third attempt is refused', not public.take_rate_limit('x', 2, 3600));
 select pg_temp.check_that('another visitor is not affected', public.take_rate_limit('y', 2, 3600));
 
+\set call 'select public.start_ai_call(''exam_turn'', gen_random_uuid(), ''p'', ''m'', 60, 100)'
+select pg_temp.denied('select * from public.ai_usage');
+select public.start_ai_call('exam_turn', gen_random_uuid(), 'p', 'm', 60, 100) as call_id \gset
+select pg_temp.check_that('the budget covers the first call', :'call_id' <> '');
+select pg_temp.check_that('a second call would pass the budget', public.start_ai_call('exam_turn', gen_random_uuid(), 'p', 'm', 60, 100) is null);
+select public.finish_ai_call(:'call_id', 10, 5, 1.5, 20);
+select public.finish_ai_call(:'call_id', 0, 0, 0, 0);
+select pg_temp.check_that('the real cost frees the rest', public.start_ai_call('exam_turn', gen_random_uuid(), 'p', 'm', 60, 100) is not null);
+select pg_temp.check_that('no budget means no paid call', public.start_ai_call('exam_turn', gen_random_uuid(), 'p', 'm', 1, 0) is null);
+select pg_temp.check_that('free samples always run', public.start_ai_call('exam_speech', gen_random_uuid(), 'p', 'm', 0, 0) is not null);
+
 -- Anonymous visitors: nothing at all.
 set role anon;
 select pg_temp.denied('select * from public.leads');
@@ -40,6 +51,9 @@ select pg_temp.denied('select * from public.rate_limits');
 select pg_temp.denied('select public.take_rate_limit(''x'', 1, 60)');
 select pg_temp.denied('select * from public.content_reviews');
 select pg_temp.denied(:'review');
+select pg_temp.denied('select * from public.ai_usage');
+select pg_temp.denied('select * from public.ai_usage_daily');
+select pg_temp.denied(:'call');
 
 -- A teacher: reviews the questions, signed by the session, and sees no registrations.
 set role authenticated;
@@ -52,6 +66,8 @@ select pg_temp.check_that('a new verdict replaces the old one', (select count(*)
 select pg_temp.denied('update public.content_reviews set reviewed_by = null');
 select pg_temp.denied('delete from public.content_reviews');
 select pg_temp.check_that('teacher sees no registrations', (select count(*) = 0 from public.leads));
+select pg_temp.check_that('teacher sees no AI costs', (select count(*) = 0 from public.ai_usage_daily));
+select pg_temp.denied(:'call');
 select pg_temp.check_that('teacher sees one profile', (select count(*) = 1 from public.profiles));
 select pg_temp.denied('update public.profiles set role = ''admin''');
 
@@ -63,6 +79,8 @@ select pg_temp.check_that('student sees no registrations', (select count(*) = 0 
 select pg_temp.denied('update public.profiles set role = ''admin''');
 select pg_temp.denied(:'lead');
 select pg_temp.denied('select public.take_rate_limit(''x'', 1, 60)');
+select pg_temp.check_that('student sees no AI costs', (select count(*) = 0 from public.ai_usage));
+select pg_temp.denied(:'call');
 select pg_temp.check_that('student sees no reviews', (select count(*) = 0 from public.content_reviews));
 select pg_temp.denied(:'review');
 update public.leads set status = 'lost';
@@ -75,6 +93,8 @@ select pg_temp.check_that('inactive admin sees no registrations', (select count(
 -- An admin.
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 select pg_temp.check_that('admin sees the untouched registration', (select count(*) = 1 and min(status) = 'new' from public.leads));
+select pg_temp.check_that('admin sees the AI costs', (select calls = 2 and cost_micros = 80 and audio_seconds = 1.5 from public.ai_usage_daily where feature = 'exam_turn'));
+select pg_temp.denied('delete from public.ai_usage');
 select pg_temp.check_that('admin sees all profiles', (select count(*) = 4 from public.profiles));
 update public.leads set status = 'contacted', notes = 'Called';
 select pg_temp.check_that('admin changes the status', (select min(status) = 'contacted' from public.leads));
