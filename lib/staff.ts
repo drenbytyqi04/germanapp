@@ -5,8 +5,8 @@ import { cache } from "react";
 import { databaseIsConnected } from "@/lib/supabase/connected";
 import { createClient } from "@/lib/supabase/server";
 
-/** The signed-in admin's database client, or null. The database checks the role again on every row. */
-export const adminClient = cache(async () => {
+/** The signed-in staff member and their database client, or null. The database checks the role again on every row. */
+export const currentStaff = cache(async () => {
   // Never decided at build time: every visit is checked.
   await connection();
   if (!databaseIsConnected()) notFound();
@@ -18,10 +18,17 @@ export const adminClient = cache(async () => {
     .select("role, active")
     .eq("user_id", data.claims.sub)
     .maybeSingle();
-  return profile?.role === "admin" && profile.active ? supabase : null;
+  if (!profile?.active || (profile.role !== "admin" && profile.role !== "teacher")) return null;
+  return { supabase, isAdmin: profile.role === "admin" };
 });
 
-/** For every admin page and action. */
+/** For pages and actions that teachers and admins share. */
+export async function requireStaff() {
+  return (await currentStaff()) ?? redirect("/admin/hyr");
+}
+
+/** For pages and actions that only admins may use. */
 export async function requireAdmin() {
-  return (await adminClient()) ?? redirect("/admin/hyr");
+  const staff = await requireStaff();
+  return staff.isAdmin ? staff.supabase : redirect("/admin/pyetjet");
 }
