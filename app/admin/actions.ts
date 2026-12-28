@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { adminClient, requireAdmin } from "@/lib/admin";
 import { LEAD_STATUSES, MAX_NOTES } from "@/lib/leads";
 import { withinRateLimit } from "@/lib/rate-limit";
+import { reviewItem, reviewSchema } from "@/lib/review";
+import { currentStaff, requireAdmin, requireStaff } from "@/lib/staff";
 import { databaseIsConnected } from "@/lib/supabase/connected";
 import { createClient } from "@/lib/supabase/server";
 import { sq } from "@/messages/sq";
@@ -22,11 +23,11 @@ export async function signIn(_previous: string | null, form: FormData): Promise<
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(input.data);
   if (error) return t.login.failed;
-  if (!(await adminClient())) {
+  if (!(await currentStaff())) {
     await supabase.auth.signOut();
     return t.login.noAccess;
   }
-  redirect("/admin/kerkesat");
+  redirect("/admin");
 }
 
 export async function signOut() {
@@ -62,5 +63,31 @@ export async function deleteLead(_previous: SaveState, form: FormData): Promise<
   const { data, error } = await supabase.from("leads").delete().eq("id", input.data.id).select("id");
   if (error || !data.length) return "failed";
   revalidatePath("/admin/kerkesat");
+  return "saved";
+}
+
+export type ReviewState = "idle" | "saved" | "failed" | "noComment" | "textChanged";
+
+export async function saveReview(_previous: ReviewState, form: FormData): Promise<ReviewState> {
+  const { supabase } = await requireStaff();
+  const input = reviewSchema.safeParse(Object.fromEntries(form));
+  if (!input.success) return "failed";
+
+  const { key, hash, verdict, comment } = input.data;
+  if (verdict === "change" && !comment) return "noComment";
+  // Someone may have corrected the text while this page was open.
+  if (reviewItem(key)?.hash !== hash) return "textChanged";
+
+  const { error } = await supabase
+    .from("content_reviews")
+    .upsert(
+      { item_key: key, content_hash: hash, verdict, comment: verdict === "change" ? comment : "" },
+      { onConflict: "item_key" },
+    );
+  if (error) {
+    console.error("Review was not saved", error.code);
+    return "failed";
+  }
+  revalidatePath("/admin/pyetjet");
   return "saved";
 }

@@ -29,6 +29,7 @@ The first `e2e` run on a new computer needs `npx playwright install chromium`.
 
 - `content/bank/`: test questions, explanations, help for Albanian speakers and plan exercises, one file per level.
 - `BANK_APPROVED` in `content/bank/index.ts` keeps the level test closed on the live site until the teacher has checked everything. Previews and local runs always show the drafts.
+- The teacher approves or comments on each text at `/admin/pyetjet`. After an edit in `content/bank` the text waits for approval again. Set `BANK_APPROVED` to true only when all of them are approved.
 - `npm run review -- <file.pdf>` writes the whole bank as a PDF for the teacher to check.
 - Listening questions stay out of the test until their `audio` field points to a recording in `public/`. The teacher records the `script`.
 - `content/school.ts`: prices, contact details, teacher and course dates. `null` shows a TODO locally and in previews and hides the block on the live site.
@@ -41,21 +42,22 @@ A level test lives in a cookie in the visitor's browser and nothing is stored on
 
 ## Database
 
-Holds registrations (`leads`), staff accounts (`profiles`) and rate limits. The migrations in `supabase/migrations` are the only way to change it, and `lib/supabase/types.ts` follows them.
+Holds registrations (`leads`), staff accounts (`profiles`), the teacher's verdicts on the question bank (`content_reviews`) and rate limits. The migrations in `supabase/migrations` are the only way to change it, and `lib/supabase/types.ts` follows them.
 
 - Visitors never reach a table. The server adds a registration with the secret key and cannot read any back.
 - Only an active admin can read, update or delete registrations.
+- Teachers and admins review the question bank. Each verdict is signed by the database and holds only for the exact text it was given for.
 - `npm run test:db` proves these rules on any empty Postgres; CI runs it on every pull request.
 
 Registration and the panel stay hidden until all four variables are set: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` and `HASH_SALT` (any random text of at least 16 characters). On the live site registration also waits for `PRIVACY_APPROVED` in `content/school.ts`.
 
-### First admin
+### Staff accounts
 
 1. In Supabase, turn off sign-ups under Authentication, Sign In / Providers.
 2. Add the person under Authentication, Users, Add user. New accounts have no rights.
 3. In the SQL editor: `update public.profiles set role = 'admin' where user_id = (select id from auth.users where email = '...');`
 
-They sign in at `/admin/hyr`.
+For a teacher use `role = 'teacher'`: they see only `/admin/pyetjet`. Everyone signs in at `/admin/hyr`.
 
 ### Local database
 

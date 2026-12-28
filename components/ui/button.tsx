@@ -36,3 +36,7 @@ export function ButtonLink({
 }: ComponentProps<typeof Link> & { variant?: Variant }) {
   return <Link className={buttonClass(variant, className)} {...props} />;
 }
+
+/** Links that switch a list. Set aria-current on the open one. */
+export const pillClass =
+  "inline-flex min-h-11 items-center rounded-full border-2 border-ink px-4 font-semibold hover:bg-sand aria-[current=page]:bg-ink aria-[current=page]:text-cream";

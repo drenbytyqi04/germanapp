@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LeadCard } from "@/components/admin/lead-card";
-import { requireAdmin } from "@/lib/admin";
+import { pillClass } from "@/components/ui/button";
 import { LEAD_STATUSES } from "@/lib/leads";
+import { requireAdmin } from "@/lib/staff";
 import { sq } from "@/messages/sq";
 
 const t = sq.admin.leads;
@@ -41,7 +42,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin/kerk
             key={value ?? "all"}
             href={href(value)}
             aria-current={value === status ? "page" : undefined}
-            className="inline-flex min-h-11 items-center rounded-full border-2 border-ink px-4 font-semibold hover:bg-sand aria-[current=page]:bg-ink aria-[current=page]:text-cream"
+            className={pillClass}
           >
             {value ? t.statuses[value] : t.all}
           </Link>

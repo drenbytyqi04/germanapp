@@ -3,13 +3,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/admin/login-form";
 import { Mark } from "@/components/brand";
-import { adminClient } from "@/lib/admin";
+import { currentStaff } from "@/lib/staff";
 import { sq } from "@/messages/sq";
 
 export const metadata: Metadata = { title: sq.admin.login.title };
 
 export default async function LoginPage() {
-  if (await adminClient()) redirect("/admin/kerkesat");
+  if (await currentStaff()) redirect("/admin");
   return (
     <main className="flex min-h-dvh items-center bg-gold px-5 py-12">
       <div className="mx-auto flex w-full max-w-md flex-col gap-8">

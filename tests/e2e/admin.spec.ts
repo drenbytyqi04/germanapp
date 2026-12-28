@@ -68,3 +68,33 @@ test("a registration reaches the panel, where an admin follows it up and deletes
   await page.goto("/admin/kerkesat");
   await expect(page).toHaveURL("/admin/hyr");
 });
+
+test("a teacher approves and comments on questions, but cannot open the registrations", async ({ page }) => {
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": "192.0.2.13" });
+  await signIn(page, "teacher@example.test");
+  await expect(page).toHaveURL("/admin/pyetjet");
+  await page.goto("/admin/kerkesat");
+  await expect(page).toHaveURL("/admin/pyetjet");
+  await expectNoSideScroll(page);
+
+  const review = t.review;
+  const first = page.getByRole("article").first();
+  const firstKey = (await first.getAttribute("aria-labelledby"))!;
+  const card = (key: string) => page.locator(`article[aria-labelledby="${key}"]`);
+  await first.getByRole("button", { name: review.approve }).click();
+  await expect(card(firstKey)).toHaveCount(0);
+  await expect(page.getByText(/^1 nga \d+ tekste/)).toBeVisible();
+
+  const secondKey = (await page.getByRole("article").first().getAttribute("aria-labelledby"))!;
+  await card(secondKey).locator("summary").click();
+  await card(secondKey).getByRole("button", { name: review.saveComment }).click();
+  await expect(card(secondKey).getByText(review.noComment)).toBeVisible();
+  await card(secondKey).getByLabel(review.comment).fill("Shpjegimi duhet më i shkurtër");
+  await card(secondKey).getByRole("button", { name: review.saveComment }).click();
+  await expect(card(secondKey)).toHaveCount(0);
+
+  await page.getByRole("link", { name: new RegExp(review.states.change) }).click();
+  await expect(card(secondKey).getByLabel(review.comment)).toHaveValue("Shpjegimi duhet më i shkurtër");
+  await page.getByRole("link", { name: `${review.states.approved} (1)` }).click();
+  await expect(card(firstKey)).toBeVisible();
+});

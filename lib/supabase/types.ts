@@ -35,6 +35,21 @@ export type Database = {
         Update: { notes?: string; status?: string };
         Relationships: [];
       };
+      content_reviews: {
+        Row: {
+          comment: string;
+          content_hash: string;
+          created_at: string;
+          id: string;
+          item_key: string;
+          reviewed_at: string;
+          reviewed_by: string | null;
+          verdict: string;
+        };
+        Insert: { comment?: string; content_hash: string; item_key: string; verdict: string };
+        Update: { comment?: string; content_hash?: string; item_key?: string; verdict?: string };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           active: boolean;

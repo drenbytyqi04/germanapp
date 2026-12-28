@@ -3,9 +3,10 @@
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 
-const roles = { "admin@example.test": "admin", "student@example.test": "student" };
+const roles = { "admin@example.test": "admin", "teacher@example.test": "teacher", "student@example.test": "student" };
 const leads = [];
 const attempts = new Map();
+const reviews = new Map();
 
 const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
 const token = (email) =>
@@ -75,6 +76,14 @@ createServer(async (request, response) => {
       if (request.method === "DELETE") leads.splice(index, 1);
       else Object.assign(leads[index], JSON.parse(body));
       return reply(200, [{ id }]);
+    }
+    case "GET /rest/v1/content_reviews":
+      return reply(200, isAdmin || roles[email] === "teacher" ? [...reviews.values()] : []);
+    case "POST /rest/v1/content_reviews": {
+      if (!isAdmin && roles[email] !== "teacher") return reply(403, { code: "42501" });
+      const review = JSON.parse(body);
+      reviews.set(review.item_key, review);
+      return reply(201);
     }
     default:
       return reply(404, {});
