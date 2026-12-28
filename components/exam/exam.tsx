@@ -13,7 +13,7 @@ import type { ExamResult } from "@/lib/exam/evaluate";
 import { MAX_TEXT_LENGTH, type Turn } from "@/lib/exam/schema";
 import { sq } from "@/messages/sq";
 import { ExamReport, type TopicHelp } from "./exam-report";
-import { allowSpeaking, speak, stopSpeaking } from "./speak";
+import { allowSpeaking, prepareSound, speak, stopSpeaking } from "./speak";
 import { useRecorder } from "./use-recorder";
 
 const t = sq.exam;
@@ -194,6 +194,7 @@ function Conversation({
     setError(null);
     setPhase("asking");
     try {
+      prepareSound("play-and-record");
       await recorder.start();
       setPhase("listening");
     } catch {
@@ -201,6 +202,12 @@ function Conversation({
       setTyping(true);
       setError(t.errors.microphone);
     }
+  }
+
+  async function listenAgain() {
+    setPhase("speaking");
+    await speak(line.text);
+    setPhase("ready");
   }
 
   async function send() {
@@ -275,6 +282,15 @@ function Conversation({
           {error}
         </p>
 
+        {phase === "ready" && (
+          <button
+            type="button"
+            onClick={listenAgain}
+            className="min-h-11 self-start font-semibold underline underline-offset-4"
+          >
+            {t.listenAgain}
+          </button>
+        )}
         {phase === "ready" && !typing && (
           <div className="flex flex-col gap-3">
             <Button onClick={record} className="min-h-16 gap-3 text-xl">

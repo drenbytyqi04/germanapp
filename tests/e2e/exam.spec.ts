@@ -12,7 +12,9 @@ const t = sq.exam;
 const task = demoTasks[0]!;
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
-async function start(page: Page, visitor: string) {
+async function start(page: Page, visitor: string, withSound = false) {
+  // Without recordings the examiner is silent, so the other tests do not wait for the voice.
+  if (!withSound) await page.route("**/provimi/*.mp3", (route) => route.abort());
   await page.setExtraHTTPHeaders({ "x-forwarded-for": visitor });
   await page.goto("/provimi");
   await page.getByLabel(task.title).check();
@@ -122,6 +124,19 @@ test("a tap without speaking sends nothing, and leaving the page ends the record
     document.dispatchEvent(new Event("visibilitychange"));
   });
   await expect(page.getByText(t.heard)).toBeVisible();
+});
+
+test("the examiner is heard in a recorded voice, and again on request", async ({ page }) => {
+  const recording = page.waitForResponse((response) => response.url().endsWith(`/provimi/${task.key}.mp3`));
+  await start(page, "192.0.2.26", true);
+  expect((await recording).ok()).toBe(true);
+  await expect(page.getByText(t.status.speaking)).toBeVisible();
+  // The line lasts over four seconds, so an early end means that it did not play.
+  await page.waitForTimeout(2500);
+  await expect(page.getByText(t.status.speaking)).toBeVisible();
+  await button(page, t.listenAgain).click();
+  await expect(page.getByText(t.status.speaking)).toBeVisible();
+  await expect(button(page, t.speak)).toBeVisible({ timeout: 8000 });
 });
 
 test("the sixth exam in a day is refused", async ({ page }) => {

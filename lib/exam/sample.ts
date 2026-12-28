@@ -1,3 +1,4 @@
+import { CLOSING, FOLLOW_UPS } from "@/content/exam/sample-lines";
 import type { ExamModel, Metered, Provider, SpeechToText } from "@/lib/ai/types";
 import type { ExamEvaluation } from "./schema";
 
@@ -26,12 +27,6 @@ export function sampleSpeechToText(answerNumber: number): SpeechToText {
     },
   };
 }
-
-const FOLLOW_UPS = [
-  "Das ist eine gute Idee. Um wie viel Uhr passt es Ihnen am besten?",
-  "Einverstanden. Was brauchen wir noch, und wer bringt es mit?",
-  "Gut. Und was machen wir, wenn jemand nicht kommen kann?",
-];
 
 const EVALUATION: ExamEvaluation = {
   criteria: {
@@ -73,7 +68,7 @@ const EVALUATION: ExamEvaluation = {
 export const sampleExamModel: ExamModel = {
   ...SAMPLE,
   async nextTurn({ turns, last }) {
-    if (last) return free("Sehr gut, dann haben wir alles geplant. Vielen Dank für das Gespräch!");
+    if (last) return free(CLOSING);
     const answers = turns.filter((turn) => turn.speaker === "student").length;
     return free(FOLLOW_UPS[(answers - 1) % FOLLOW_UPS.length]!);
   },

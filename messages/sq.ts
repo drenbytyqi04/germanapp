@@ -281,6 +281,7 @@ export const sq = {
     },
     speak: "Fol",
     stop: "Përfundova",
+    listenAgain: "Dëgjoje pyetjen përsëri",
     typeInstead: "Shkruaj në vend që të flasësh",
     speakInstead: "Fol me mikrofon",
     yourAnswer: "Përgjigjja jote në gjermanisht",
