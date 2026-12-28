@@ -162,6 +162,14 @@ function Mistake({ mistake: { question, given, solution } }: { mistake: MarkedAn
           {question.passage}
         </p>
       )}
+      {question.type === "listening" && (
+        <div className="flex flex-col gap-3 rounded-2xl bg-cream p-4">
+          <audio controls preload="none" src={question.audio} aria-label={sq.question.play} className="w-full" />
+          <p lang="de" className="whitespace-pre-line">
+            {question.script}
+          </p>
+        </div>
+      )}
       {gap ? (
         <h4 lang="de" className={sentenceClass}>
           {gap[0]}

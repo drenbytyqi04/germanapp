@@ -45,8 +45,7 @@ const start = (selfLevel: TestSession["selfLevel"], seed = "s1"): TestSession =>
 describe("mark", () => {
   it("accepts every question's own solution for several seeds", () => {
     for (const seed of ["a", "b", "c", "d"]) {
-      for (const { key, type } of bank.flatMap((b) => b.questions)) {
-        if (type === "listening") continue;
+      for (const { key } of bank.flatMap((b) => b.questions)) {
         expect(mark(get(key), solve(get(key), seed), seed), `${key} ${seed}`).toMatchObject({ correct: true });
       }
     }
