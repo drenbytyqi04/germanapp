@@ -143,7 +143,6 @@ export const sq = {
     email: "Email",
     address: "Adresa",
     social: "Na ndiq",
-    missing: "numri i WhatsApp-it, emaili dhe adresa",
   },
   test: {
     title: "Testi falas i nivelit",

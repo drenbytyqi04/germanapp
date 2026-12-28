@@ -30,22 +30,28 @@ export default function ContactPage() {
               </a>
             </dd>
           </div>
-          <div>
-            <dt className="text-muted">{sq.contact.email}</dt>
-            <dd>
-              <a className={linkClass} href={`mailto:${contact.email}`}>
-                {contact.email}
-              </a>
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted">{sq.contact.address}</dt>
-            <dd>{contact.address}</dd>
-          </div>
+          {contact.email && (
+            <div>
+              <dt className="text-muted">{sq.contact.email}</dt>
+              <dd>
+                <a className={linkClass} href={`mailto:${contact.email}`}>
+                  {contact.email}
+                </a>
+              </dd>
+            </div>
+          )}
+          {contact.address && (
+            <div>
+              <dt className="text-muted">{sq.contact.address}</dt>
+              <dd>{contact.address}</dd>
+            </div>
+          )}
         </dl>
       ) : (
-        <Todo what={sq.contact.missing} />
+        <Todo what={sq.contact.whatsapp} />
       )}
+      {!contact?.email && <Todo what={sq.contact.email} />}
+      {!contact?.address && <Todo what={sq.contact.address} />}
       {social && (
         <section className="flex flex-col gap-2">
           <h2 className="text-3xl">{sq.contact.social}</h2>

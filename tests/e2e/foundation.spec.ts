@@ -43,3 +43,11 @@ test("the phone menu opens and closes after choosing a page", async ({ page }) =
   await expect(page).toHaveURL("/kurset");
   await expect(page.getByRole("button", { name: sq.nav.open })).toHaveAttribute("aria-expanded", "false");
 });
+
+test("the contact page opens WhatsApp and the school's profiles", async ({ page }) => {
+  await page.goto("/kontakt");
+  const link = (name: string | RegExp) => page.getByRole("main").getByRole("link", { name });
+  await expect(link(/^\+383/)).toHaveAttribute("href", "https://wa.me/38349216060");
+  await expect(link("Instagram")).toHaveAttribute("href", "https://www.instagram.com/germanwithpoema/");
+  await expect(link("TikTok")).toHaveAttribute("href", "https://www.tiktok.com/@germanwithpoema");
+});
