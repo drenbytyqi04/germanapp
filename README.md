@@ -33,7 +33,7 @@ The first `e2e` run on a new computer needs `npx playwright install chromium`.
 - Listening questions stay out of the test until their `audio` field points to a recording in `public/`. The teacher records the `script`.
 - `content/school.ts`: prices, contact details, teacher and course dates. `null` shows a TODO locally and in previews and hides the block on the live site.
 
-Until the database is connected, a level test lives in a cookie in the visitor's browser and nothing is stored on the server.
+A level test lives in a cookie in the visitor's browser and nothing is stored on the server.
 
 ## Oral exam
 
@@ -41,9 +41,25 @@ Until the database is connected, a level test lives in a cookie in the visitor's
 
 ## Database
 
-Not in use yet.
+Holds registrations (`leads`), staff accounts (`profiles`) and rate limits. The migrations in `supabase/migrations` are the only way to change it, and `lib/supabase/types.ts` follows them.
 
-Needs Docker. Change the schema only by adding a file to `supabase/migrations`.
+- Visitors never reach a table. The server adds a registration with the secret key and cannot read any back.
+- Only an active admin can read, update or delete registrations.
+- `npm run test:db` proves these rules on any empty Postgres; CI runs it on every pull request.
+
+Registration and the panel stay hidden until all four variables are set: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` and `HASH_SALT` (any random text of at least 16 characters). On the live site registration also waits for `PRIVACY_APPROVED` in `content/school.ts`.
+
+### First admin
+
+1. In Supabase, turn off sign-ups under Authentication, Sign In / Providers.
+2. Add the person under Authentication, Users, Add user. New accounts have no rights.
+3. In the SQL editor: `update public.profiles set role = 'admin' where user_id = (select id from auth.users where email = '...');`
+
+They sign in at `/admin/hyr`.
+
+### Local database
+
+Needs Docker.
 
 ```bash
 npx supabase@3.8.0 start
@@ -57,7 +73,7 @@ npx supabase@3.8.0 db reset
 
 Vercel builds a preview for every pull request and deploys `main` to production. Functions run in Frankfurt (`vercel.json`). Previews use the development database and production uses its own; never mix them.
 
-To set it up, import this repository at [vercel.com/new](https://vercel.com/new) and keep the detected Next.js settings. No environment variables are needed until the database is connected; after that, set the ones in `.env.example` separately for Preview and Production.
+To set it up, import this repository at [vercel.com/new](https://vercel.com/new) and keep the detected Next.js settings. The site runs without environment variables. To connect the database, set the four above separately for Preview and Production, then redeploy: the public ones are built into the pages.
 
 ## Pinned versions
 

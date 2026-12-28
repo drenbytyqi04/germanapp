@@ -29,6 +29,23 @@ jobs:
       - run: npm ci
       - run: npm run ${{ matrix.script }}
 
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 15
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash scripts/test-db.sh
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15

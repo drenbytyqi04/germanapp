@@ -13,5 +13,18 @@ export default defineConfig({
     { name: "phone", use: { ...devices["Pixel 5"], viewport: { width: 360, height: 740 } } },
   ],
   // Tests the production build: run `npm run build` first.
-  webServer: { command: "npm run start -- --port 3100", url, reuseExistingServer: !process.env.CI },
+  webServer: [
+    {
+      command: "npm run start -- --port 3100",
+      url,
+      reuseExistingServer: false,
+      env: {
+        NEXT_PUBLIC_SUPABASE_URL: "http://localhost:3101",
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "test-publishable",
+        SUPABASE_SECRET_KEY: "test-secret",
+        HASH_SALT: "only-for-the-tests",
+      },
+    },
+    { command: "node tests/e2e/fake-supabase.mjs", url: "http://localhost:3101/leads", reuseExistingServer: false },
+  ],
 });

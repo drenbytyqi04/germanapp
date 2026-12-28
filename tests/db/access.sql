@@ -1,0 +1,67 @@
+-- Proves who can and cannot reach the data. Any failed check stops the run.
+create function pg_temp.denied(statement text) returns void language plpgsql as $$
+begin
+  execute statement;
+  raise exception 'Should have been denied: %', statement;
+exception when insufficient_privilege then null;
+end $$;
+create function pg_temp.check_that(what text, ok boolean) returns void language plpgsql as $$
+begin if ok is not true then raise exception 'Failed: %', what; end if; end $$;
+
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-00000000000a', 'admin@example.test'),
+  ('00000000-0000-0000-0000-00000000000b', 'student@example.test'),
+  ('00000000-0000-0000-0000-00000000000c', 'former-admin@example.test');
+select pg_temp.check_that('new accounts are students', (select bool_and(role = 'student') and count(*) = 3 from public.profiles));
+update public.profiles set role = 'admin' where user_id::text like '%a' or user_id::text like '%c';
+update public.profiles set active = false where user_id::text like '%c';
+
+\set lead 'insert into public.leads (name, phone_e164, goal, level, preferred_time, consent_text) values (''Test'', ''+38344000000'', ''exam'', ''B1'', ''any'', ''yes'')'
+
+-- The website's server: adds registrations, reads nothing back.
+set role service_role;
+:lead;
+select pg_temp.denied('select * from public.leads');
+select pg_temp.denied('select * from public.rate_limits');
+select pg_temp.check_that('first two attempts pass', public.take_rate_limit('x', 2, 3600) and public.take_rate_limit('x', 2, 3600));
+select pg_temp.check_that('third attempt is refused', not public.take_rate_limit('x', 2, 3600));
+select pg_temp.check_that('another visitor is not affected', public.take_rate_limit('y', 2, 3600));
+
+-- Anonymous visitors: nothing at all.
+set role anon;
+select pg_temp.denied('select * from public.leads');
+select pg_temp.denied(:'lead');
+select pg_temp.denied('select * from public.profiles');
+select pg_temp.denied('select * from public.rate_limits');
+select pg_temp.denied('select public.take_rate_limit(''x'', 1, 60)');
+
+-- A student: only their own profile, and no way to become more.
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.check_that('student sees one profile', (select count(*) = 1 from public.profiles));
+select pg_temp.check_that('student sees no registrations', (select count(*) = 0 from public.leads));
+select pg_temp.denied('update public.profiles set role = ''admin''');
+select pg_temp.denied(:'lead');
+select pg_temp.denied('select public.take_rate_limit(''x'', 1, 60)');
+update public.leads set status = 'lost';
+delete from public.leads;
+
+-- An admin who was switched off.
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.check_that('inactive admin sees no registrations', (select count(*) = 0 from public.leads));
+
+-- An admin.
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.check_that('admin sees the untouched registration', (select count(*) = 1 and min(status) = 'new' from public.leads));
+select pg_temp.check_that('admin sees all profiles', (select count(*) = 3 from public.profiles));
+update public.leads set status = 'contacted', notes = 'Called';
+select pg_temp.check_that('admin changes the status', (select min(status) = 'contacted' from public.leads));
+select pg_temp.denied('update public.leads set phone_e164 = ''+38344111111''');
+select pg_temp.denied('update public.profiles set role = ''admin''');
+delete from public.leads;
+select pg_temp.check_that('admin deletes on request', (select count(*) = 0 from public.leads));
+
+reset role;
+select pg_temp.check_that('row level security is on everywhere',
+  (select bool_and(relrowsecurity) from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'));
+\echo 'Access checks passed'

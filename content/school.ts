@@ -13,6 +13,9 @@ type School = {
   prices: { course: string; price: string; instalments: string }[] | null;
 };
 
+/** Set to true only after a lawyer has reviewed the privacy page. Opens registration on the live site. */
+export const PRIVACY_APPROVED: boolean = false;
+
 export const school: School = {
   contact: null,
   social: null,
