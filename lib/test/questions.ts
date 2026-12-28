@@ -54,7 +54,7 @@ export function pickQuestion(level: Level, used: ReadonlySet<string>, seed: stri
   const skill = BLOCK_SKILLS[used.size % BLOCK_SIZE];
   const question =
     pool.find((q) => q.skill === skill) ??
-    // Until the recordings exist, reading takes the listening place.
+    // When the recordings run out, reading takes the listening place.
     (skill === "listening" ? pool.find((q) => q.skill === "reading") : undefined) ??
     pool[0];
   if (!question) throw new Error(`No ${level} questions left`);

@@ -28,6 +28,9 @@ export function QuestionText({ question }: { question: QuestionSource }) {
           <p lang="de" className="whitespace-pre-line">
             {passage}
           </p>
+          {question.type === "listening" && question.audio && (
+            <audio controls preload="none" src={question.audio} aria-label={sq.question.play} className="mt-3 w-full" />
+          )}
         </div>
       )}
       <p lang={question.type === "order" ? undefined : "de"} className="text-xl font-semibold">

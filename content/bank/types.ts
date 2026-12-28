@@ -12,8 +12,8 @@ export type QuestionSource = Base &
     | { type: "order"; accepted: string[] }
     | { type: "reading"; passage: string; prompt: string; correct: string; wrong: string[] }
     /**
-     * The script is what the teacher records; it is never sent to the browser.
-     * The question is used only once `audio` holds a path under /public.
+     * The script is recorded by scripts/voice.py; the browser gets it only with the result.
+     * The question is used only once `audio` holds the path that lib/test/recording.ts gives.
      */
     | { type: "listening"; script: string; audio?: string; prompt: string; correct: string; wrong: string[] }
   );

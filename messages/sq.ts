@@ -146,7 +146,7 @@ export const sq = {
   },
   test: {
     title: "Testi falas i nivelit",
-    lead: "Rreth 12 minuta. Falas, pa llogari. Është orientim, jo certifikatë zyrtare.",
+    lead: "Rreth 12 minuta. Falas, pa llogari. Është orientim, jo certifikatë zyrtare. Në disa pyetje dëgjon gjermanisht, prandaj hape zërin.",
     selfLevel: "Sa gjermanisht di tani?",
     selfLevels: {
       nothing: "Nuk di asgjë",
@@ -181,6 +181,7 @@ export const sq = {
     order: (start: string) => `Vendosi fjalët në rend. Fjalia fillon me „${start}“.`,
     reading: "Lexo tekstin dhe zgjidh përgjigjen",
     listening: "Dëgjo dhe zgjidh përgjigjen",
+    play: "Regjistrimi në gjermanisht",
     gap: "fjala që mungon",
     yourWord: "Fjala jote",
     umlauts: "Pa ä, ö, ü në tastierë? Shkruaj ae, oe, ue.",
@@ -413,7 +414,7 @@ export const sq = {
         reading: "Lexim",
         listening: "Dëgjim",
       },
-      script: "Teksti për regjistrim",
+      script: "Teksti i regjistrimit",
       order: "Vendosi fjalët në rend",
       right: "Përgjigjja e saktë",
       rightMany: "Përgjigjet që pranohen",

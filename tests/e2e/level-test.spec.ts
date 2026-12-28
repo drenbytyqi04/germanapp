@@ -81,6 +81,33 @@ test("an empty word order answer is refused with an explanation", async ({ page 
   await expect(progress(page, 4)).toBeVisible();
 });
 
+test("a listening question plays its recording, and the result shows the text", async ({ page }) => {
+  await start(page, sq.test.selfLevels.simple_talks);
+  // Listening is the last question in every block of six.
+  for (let number = 1; number < 6; number++) {
+    await expect(progress(page, number)).toBeVisible();
+    await answerSomething(page);
+  }
+  await expect(page.getByText(sq.question.listening)).toBeVisible();
+  const audio = page.getByLabel(sq.question.play);
+  const file = await audio.getAttribute("src");
+  await audio.evaluate((element: HTMLAudioElement) => element.play());
+  await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.currentTime)).toBeGreaterThan(0.5);
+  await expectNoSideScroll(page);
+
+  // "I don't know" is always a mistake, so the question comes back in the result.
+  for (let number = 6; page.url().endsWith("/pyetjet"); number++) {
+    await expect(progress(page, number)).toBeVisible();
+    await page.getByRole("button", { name: sq.question.unknown }).click();
+    await expect(progress(page, number + 1).or(page.getByText(sq.result.title, { exact: true }))).toBeVisible();
+  }
+  await expect(page).toHaveURL("/testi/rezultati");
+  const script = bank.flatMap((b) => b.questions).find((q) => q.type === "listening" && q.audio === file);
+  if (script?.type !== "listening") throw new Error(`No text for ${file}`);
+  const mistake = page.getByRole("article").filter({ hasText: script.script.split("\n")[0] });
+  await expect(mistake.getByLabel(sq.question.play)).toHaveAttribute("src", file!);
+});
+
 test("no explanation or script reaches the browser during the test", async ({ page }) => {
   const bodies: Promise<string>[] = [];
   page.on("response", (response) => {

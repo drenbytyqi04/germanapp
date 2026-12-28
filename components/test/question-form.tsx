@@ -32,7 +32,7 @@ export function QuestionForm({ question, autoFocus }: { question: PublicQuestion
           {question.passage}
         </p>
       )}
-      {question.type === "options" && question.audio && <audio controls src={question.audio} className="w-full" />}
+      {question.type === "options" && question.audio && <audio key={question.key} controls src={question.audio} aria-label={sq.question.play} className="w-full" />}
       {question.prompt && (
         <p id="prompt" lang="de" className="font-heading text-3xl leading-snug font-bold sm:text-4xl">
           <Prompt text={question.prompt} filled={filled} />
