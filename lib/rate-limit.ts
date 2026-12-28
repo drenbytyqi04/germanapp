@@ -11,7 +11,12 @@ import { createServiceClient } from "@/lib/supabase/service";
 export async function withinRateLimit(action: string, limit: number, windowSeconds: number) {
   // Vercel overwrites this header, so visitors cannot choose their own address.
   const address = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  const hash = createHmac("sha256", serverEnv().HASH_SALT).update(`${action}:${address}`).digest("hex");
+  return countWithinLimit(`${action}:${address}`, limit, windowSeconds);
+}
+
+/** Counts one use of any key. The key itself is never stored. */
+export async function countWithinLimit(key: string, limit: number, windowSeconds: number) {
+  const hash = createHmac("sha256", serverEnv().HASH_SALT).update(key).digest("hex");
   const { data, error } = await createServiceClient().rpc("take_rate_limit", {
     p_key_hash: hash,
     p_limit: limit,

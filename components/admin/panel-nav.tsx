@@ -7,13 +7,14 @@ import { sq } from "@/messages/sq";
 const pages = [
   { href: "/admin/kerkesat", label: sq.admin.leads.title },
   { href: "/admin/pyetjet", label: sq.admin.review.title },
+  { href: "/admin/perdorimi", label: sq.admin.usage.title },
 ];
 
 /** Teachers have one page, so only admins see this. */
 export function PanelNav() {
   const path = usePathname();
   return (
-    <nav aria-label={sq.admin.pages} className="flex w-full gap-6">
+    <nav aria-label={sq.admin.pages} className="flex w-full flex-wrap gap-x-6">
       {pages.map(({ href, label }) => (
         <Link
           key={href}

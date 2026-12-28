@@ -1,3 +1,11 @@
+/** iPhones speak only after a tap. Call this in the tap itself, before waiting for the server. */
+export function allowSpeaking() {
+  if (!window.speechSynthesis) return;
+  const silence = new SpeechSynthesisUtterance(" ");
+  silence.volume = 0;
+  window.speechSynthesis.speak(silence);
+}
+
 /**
  * Reads the examiner's line with a German voice of the phone itself, until a speech provider
  * is chosen. Resolves when it ends, or at once when the device has no German voice.

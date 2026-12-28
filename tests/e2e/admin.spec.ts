@@ -98,3 +98,24 @@ test("a teacher approves and comments on questions, but cannot open the registra
   await page.getByRole("link", { name: `${review.states.approved} (1)` }).click();
   await expect(card(firstKey)).toBeVisible();
 });
+
+test("an admin sees what the AI cost and a warning near the daily budget; a teacher does not", async ({ page }) => {
+  await page.request.post("http://localhost:3101/rest/v1/rpc/start_ai_call", {
+    headers: { apikey: "test-secret" },
+    data: { p_feature: "exam_speech", p_max_cost_micros: 0, p_daily_budget_micros: 0 },
+  });
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": "192.0.2.14" });
+  await signIn(page, "admin@example.test");
+  await page.getByRole("link", { name: t.usage.title }).click();
+  await expect(page.getByText(/85% e buxhetit/)).toBeVisible();
+  await expect(page.getByText(t.usage.nearLimit)).toBeVisible();
+  await expect(page.getByText(t.usage.features.exam_speech)).toBeVisible();
+  await expectNoSideScroll(page);
+
+  await page.getByRole("button", { name: t.signOut }).click();
+  await expect(page).toHaveURL("/admin/hyr");
+  await signIn(page, "teacher@example.test");
+  await expect(page).toHaveURL("/admin/pyetjet");
+  await page.goto("/admin/perdorimi");
+  await expect(page).toHaveURL("/admin/pyetjet");
+});

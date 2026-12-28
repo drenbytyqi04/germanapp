@@ -23,6 +23,7 @@ export default defineConfig({
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "test-publishable",
         SUPABASE_SECRET_KEY: "test-secret",
         HASH_SALT: "only-for-the-tests",
+        AI_DAILY_BUDGET_EUR: "1",
       },
     },
     { command: "node tests/e2e/fake-supabase.mjs", url: "http://localhost:3101/leads", reuseExistingServer: false },

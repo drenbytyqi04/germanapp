@@ -65,8 +65,34 @@ export type Database = {
         Relationships: [];
       };
     };
-    Views: { [_ in never]: never };
+    Views: {
+      ai_usage_daily: {
+        Row: { audio_seconds: number; calls: number; cost_micros: number; day: string; feature: string };
+        Relationships: [];
+      };
+    };
     Functions: {
+      finish_ai_call: {
+        Args: {
+          p_audio_seconds: number;
+          p_cost_micros: number;
+          p_id: string;
+          p_input_units: number;
+          p_output_units: number;
+        };
+        Returns: undefined;
+      };
+      start_ai_call: {
+        Args: {
+          p_daily_budget_micros: number;
+          p_feature: string;
+          p_max_cost_micros: number;
+          p_model: string;
+          p_provider: string;
+          p_session_ref: string;
+        };
+        Returns: string | null;
+      };
       take_rate_limit: {
         Args: { p_key_hash: string; p_limit: number; p_window_seconds: number };
         Returns: boolean;

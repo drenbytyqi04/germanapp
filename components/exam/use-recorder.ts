@@ -4,9 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { MAX_SECONDS } from "@/lib/exam/schema";
 
 const TYPES = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
+/** Anything shorter is a slip of the finger, not an answer. */
+const MIN_MS = 500;
 
-/** Records one answer at a time. The microphone is released as soon as the answer ends. */
-export function useRecorder(onDone: (audio: Blob) => void) {
+/**
+ * Records one answer at a time. The microphone is released as soon as the answer ends.
+ * `onDone` gets null when there is nothing worth sending.
+ */
+export function useRecorder(onDone: (audio: Blob | null) => void) {
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const mounted = useRef(true);
@@ -36,7 +41,13 @@ export function useRecorder(onDone: (audio: Blob) => void) {
       setSecondsLeft(Math.max(left, 0));
       if (left <= 0) stop();
     }, 250);
-    return () => clearInterval(timer);
+    // A call or another app takes the microphone away on phones. Keep what was said until then.
+    const hidden = () => document.hidden && stop();
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", hidden);
+    };
   }, [recording, stop]);
 
   /** Rejects when there is no microphone or the visitor refuses it. */
@@ -49,12 +60,15 @@ export function useRecorder(onDone: (audio: Blob) => void) {
       const mimeType = TYPES.find((type) => MediaRecorder.isTypeSupported(type));
       const current = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32_000 });
       const chunks: Blob[] = [];
+      const startedAt = Date.now();
       current.ondataavailable = (event) => chunks.push(event.data);
+      // Also runs after a recording error and when the phone takes the microphone away.
       current.onstop = () => {
         release();
         if (!mounted.current) return;
         setSecondsLeft(null);
-        done.current(new Blob(chunks, { type: current.mimeType }));
+        const audio = new Blob(chunks, { type: current.mimeType });
+        done.current(audio.size > 0 && Date.now() - startedAt >= MIN_MS ? audio : null);
       };
       current.start();
       recorder.current = current;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { answerExaminer } from "@/app/(site)/provimi/actions";
+import { answerExaminer, startExam } from "@/app/(site)/provimi/actions";
 import { AnswerDots, WaitingDots } from "@/components/brand";
 import { Chevron } from "@/components/faq";
 import { PageIntro } from "@/components/page-intro";
@@ -13,13 +13,13 @@ import type { ExamResult } from "@/lib/exam/evaluate";
 import { MAX_TEXT_LENGTH, type Turn } from "@/lib/exam/schema";
 import { sq } from "@/messages/sq";
 import { ExamReport, type TopicHelp } from "./exam-report";
-import { speak, stopSpeaking } from "./speak";
+import { allowSpeaking, speak, stopSpeaking } from "./speak";
 import { useRecorder } from "./use-recorder";
 
 const t = sq.exam;
 
 export function Exam({ topicHelp }: { topicHelp: TopicHelp }) {
-  const [task, setTask] = useState<ExamTask | null>(null);
+  const [exam, setExam] = useState<{ task: ExamTask; ticket: string } | null>(null);
   const [report, setReport] = useState<{ turns: Turn[]; result: ExamResult } | null>(null);
 
   if (report) {
@@ -29,16 +29,16 @@ export function Exam({ topicHelp }: { topicHelp: TopicHelp }) {
         topicHelp={topicHelp}
         onAgain={() => {
           setReport(null);
-          setTask(null);
+          setExam(null);
           window.scrollTo(0, 0);
         }}
       />
     );
   }
-  if (task) {
+  if (exam) {
     return (
       <div className="mx-auto w-full max-w-2xl px-5 pt-6">
-        <Conversation task={task} onFinish={(turns, result) => setReport({ turns, result })} />
+        <Conversation {...exam} onFinish={(turns, result) => setReport({ turns, result })} />
       </div>
     );
   }
@@ -48,21 +48,35 @@ export function Exam({ topicHelp }: { topicHelp: TopicHelp }) {
         <p>{t.lead}</p>
       </PageIntro>
       <div className="page py-14 lg:py-20">
-        <Intro onStart={setTask} />
+        <Intro onStart={setExam} />
       </div>
     </>
   );
 }
 
-function Intro({ onStart }: { onStart: (task: ExamTask) => void }) {
+function Intro({ onStart }: { onStart: (exam: { task: ExamTask; ticket: string }) => void }) {
+  const [starting, setStarting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   return (
     <form
       className="flex flex-col gap-12"
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault();
+        if (starting) return;
         const key = new FormData(event.currentTarget).get("task");
         const task = demoTasks.find((item) => item.key === key);
-        if (task) onStart(task);
+        if (!task) return;
+        allowSpeaking();
+        setStarting(true);
+        setError(null);
+        try {
+          const ticket = await startExam();
+          if (ticket) return onStart({ task, ticket });
+          setError(t.errors.dailyLimit(demoExam.demosPerDay));
+        } catch {
+          setError(t.errors.start);
+        }
+        setStarting(false);
       }}
     >
       <DraftNote>{t.sampleNote}</DraftNote>
@@ -87,16 +101,27 @@ function Intro({ onStart }: { onStart: (task: ExamTask) => void }) {
           ))}
         </ol>
       </section>
-      <Button type="submit" className="self-start">
-        {t.start}
-      </Button>
+      <div className="flex flex-col items-start gap-4">
+        <Button type="submit">{starting ? t.starting : t.start}</Button>
+        <p role="alert" className="font-semibold text-red empty:hidden">
+          {error}
+        </p>
+      </div>
     </form>
   );
 }
 
-type Phase = "speaking" | "ready" | "listening" | "transcribing" | "review" | "thinking" | "finished";
+type Phase = "speaking" | "ready" | "asking" | "listening" | "transcribing" | "review" | "thinking" | "finished";
 
-function Conversation({ task, onFinish }: { task: ExamTask; onFinish: (turns: Turn[], result: ExamResult) => void }) {
+function Conversation({
+  task,
+  ticket,
+  onFinish,
+}: {
+  task: ExamTask;
+  ticket: string;
+  onFinish: (turns: Turn[], result: ExamResult) => void;
+}) {
   const [turns, setTurns] = useState<Turn[]>([{ speaker: "examiner", text: task.opening }]);
   const [phase, setPhase] = useState<Phase>("speaking");
   const [typing, setTyping] = useState(false);
@@ -110,13 +135,23 @@ function Conversation({ task, onFinish }: { task: ExamTask; onFinish: (turns: Tu
   const number = Math.min(answers + 1, demoExam.studentTurns);
 
   const recorder = useRecorder(async (audio) => {
+    if (!audio) {
+      setError(t.errors.tooShort);
+      return setPhase("ready");
+    }
     setPhase("transcribing");
     try {
       const response = await fetch(`/api/provimi/ze?nr=${number}`, {
         method: "POST",
-        headers: { "Content-Type": audio.type },
+        headers: { "Content-Type": audio.type, "X-Exam-Ticket": ticket },
         body: audio,
+        signal: AbortSignal.timeout(30_000),
       });
+      const refused = { 401: t.errors.expired, 429: t.errors.expired, 503: t.errors.budget }[response.status];
+      if (refused) {
+        setError(refused);
+        return setPhase("ready");
+      }
       if (!response.ok) throw new Error(`Transcription failed: ${response.status}`);
       const { text } = (await response.json()) as { text: string };
       setDraft(text);
@@ -157,10 +192,12 @@ function Conversation({ task, onFinish }: { task: ExamTask; onFinish: (turns: Tu
 
   async function record() {
     setError(null);
+    setPhase("asking");
     try {
       await recorder.start();
       setPhase("listening");
     } catch {
+      setPhase("ready");
       setTyping(true);
       setError(t.errors.microphone);
     }
@@ -174,7 +211,11 @@ function Conversation({ task, onFinish }: { task: ExamTask; onFinish: (turns: Tu
     const before = phase;
     setPhase("thinking");
     try {
-      const reply = await answerExaminer(task.key, next);
+      const reply = await answerExaminer(ticket, task.key, next);
+      if (reply.status !== "ok") {
+        setError(t.errors[reply.status]);
+        return setPhase(before);
+      }
       result.current = reply.result;
       setDraft("");
       setRepeated(false);
@@ -186,7 +227,7 @@ function Conversation({ task, onFinish }: { task: ExamTask; onFinish: (turns: Tu
     }
   }
 
-  const busy = { speaking: t.status.speaking, transcribing: t.status.transcribing, thinking: t.status.thinking };
+  const busy = { asking: t.status.asking, speaking: t.status.speaking, transcribing: t.status.transcribing, thinking: t.status.thinking };
   const status =
     phase === "listening" ? t.status.listening(recorder.secondsLeft ?? 0) : phase in busy ? busy[phase as keyof typeof busy] : "";
 

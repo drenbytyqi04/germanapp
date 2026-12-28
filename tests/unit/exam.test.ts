@@ -9,7 +9,7 @@ const topicKeys = new Set(topics.map((topic) => topic.key));
 const task = demoTasks[0]!;
 const say = (text: string): Turn => ({ speaker: "student", text });
 const long = say("wort ".repeat(40));
-const sample = async () => evaluationSchema.parse(await sampleExamModel.evaluate({ task, turns: [] }));
+const sample = async () => evaluationSchema.parse((await sampleExamModel.evaluate({ task, turns: [] })).value);
 
 beforeEach(() => void vi.spyOn(console, "error").mockImplementation(() => undefined));
 afterEach(() => void vi.restoreAllMocks());
@@ -52,7 +52,7 @@ describe("realMistakes", () => {
 
 describe("evaluateExam", () => {
   const run = (evaluate: () => Promise<unknown>, turns = [long]) =>
-    evaluateExam({ ...sampleExamModel, evaluate }, task, turns, topicKeys);
+    evaluateExam(evaluate, turns, topicKeys);
 
   it("gives no score below 40 student words and does not call the model", async () => {
     const evaluate = vi.fn();
@@ -81,9 +81,9 @@ describe("the sample exam", () => {
   it("reaches a score and quotes only what was said", async () => {
     const turns: Turn[] = [];
     for (let i = 1; i <= demoExam.studentTurns; i++) {
-      turns.push(say((await sampleSpeechToText(i).transcribe(new Blob(), { language: "de" })).text));
+      turns.push(say((await sampleSpeechToText(i).transcribe(new Blob(), { language: "de" })).value));
     }
-    const result = await evaluateExam(sampleExamModel, task, turns, topicKeys);
+    const result = await evaluateExam(sample, turns, topicKeys);
     expect(result).toMatchObject({ status: "scored", percent: 60 });
     expect(result.status === "scored" && result.evaluation.mistakes).toHaveLength(4);
   });

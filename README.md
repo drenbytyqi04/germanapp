@@ -38,7 +38,9 @@ A level test lives in a cookie in the visitor's browser and nothing is stored on
 
 ## Oral exam
 
-`/provimi` runs the B1 demo with sample answers from `lib/exam/sample.ts` and is a 404 on the live site. `lib/ai/types.ts` holds the interfaces the real providers will implement. Before it opens (`examIsOpen` in `lib/stage.ts`): choose the providers, connect the database for limits and cost tracking, name the providers on the privacy page and have the teacher approve `content/exam/b1.ts`.
+`/provimi` runs the B1 demo with sample answers from `lib/exam/sample.ts` and is a 404 on the live site. `lib/ai/types.ts` holds the interfaces the real providers will implement. Before it opens (`examIsOpen` in `lib/stage.ts`): choose the providers, name the providers on the privacy page and have the teacher approve `content/exam/b1.ts`.
+
+Every provider call goes through `metered` in `lib/ai/usage.ts`. It sets the highest possible cost aside from `AI_DAILY_BUDGET_EUR` before the call and records the real cost after it. Without a budget or a database only the free samples run. A visitor can start `demosPerDay` exams (`content/exam/b1.ts`), and each exam has a signed ticket with a fixed number of calls. Admins see the cost at `/admin/perdorimi`.
 
 ## Database
 

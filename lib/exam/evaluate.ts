@@ -1,5 +1,4 @@
-import { demoExam, type ExamTask } from "@/content/exam/b1";
-import type { ExamModel } from "@/lib/ai/types";
+import { demoExam } from "@/content/exam/b1";
 import { CRITERIA, evaluationSchema, MIN_WORDS, type Criterion, type ExamEvaluation, type Turn } from "./schema";
 
 export type ExamResult =
@@ -33,8 +32,7 @@ export function realMistakes(evaluation: ExamEvaluation, turns: Turn[], topics: 
 }
 
 export async function evaluateExam(
-  model: ExamModel,
-  task: ExamTask,
+  evaluate: () => Promise<unknown>,
   turns: Turn[],
   topics: ReadonlySet<string>,
 ): Promise<ExamResult> {
@@ -42,7 +40,7 @@ export async function evaluateExam(
 
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
-      const evaluation = evaluationSchema.parse(await model.evaluate({ task, turns }));
+      const evaluation = evaluationSchema.parse(await evaluate());
       const { criteria } = evaluation;
       return {
         status: "scored",

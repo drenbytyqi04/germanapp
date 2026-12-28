@@ -1,10 +1,16 @@
-import type { ExamModel, SpeechToText } from "@/lib/ai/types";
+import type { ExamModel, Metered, Provider, SpeechToText } from "@/lib/ai/types";
 import type { ExamEvaluation } from "./schema";
 
 /**
  * Stand-ins until the AI providers are chosen. They let the whole exam be tried on real
  * phones without sending anything to anyone. They do not listen and do not judge.
  */
+const SAMPLE: Provider = { provider: "sample", model: "sample", maxCostMicros: 0 };
+const free = <T>(value: T): Metered<T> => ({
+  value,
+  usage: { inputUnits: 0, outputUnits: 0, audioSeconds: 0, costMicros: 0 },
+});
+
 const ANSWERS = [
   "Ich denke, dass wir können am Samstag treffen. Am Freitag ich habe keine Zeit, weil ich muss arbeiten.",
   "Vielleicht um drei Uhr. Wir können mit dem Bus fahren, das ist billiger als das Auto.",
@@ -14,8 +20,9 @@ const ANSWERS = [
 
 export function sampleSpeechToText(answerNumber: number): SpeechToText {
   return {
+    ...SAMPLE,
     async transcribe() {
-      return { text: ANSWERS[(answerNumber - 1) % ANSWERS.length]!, seconds: 0 };
+      return free(ANSWERS[(answerNumber - 1) % ANSWERS.length]!);
     },
   };
 }
@@ -64,12 +71,13 @@ const EVALUATION: ExamEvaluation = {
 };
 
 export const sampleExamModel: ExamModel = {
+  ...SAMPLE,
   async nextTurn({ turns, last }) {
-    if (last) return "Sehr gut, dann haben wir alles geplant. Vielen Dank für das Gespräch!";
+    if (last) return free("Sehr gut, dann haben wir alles geplant. Vielen Dank für das Gespräch!");
     const answers = turns.filter((turn) => turn.speaker === "student").length;
-    return FOLLOW_UPS[(answers - 1) % FOLLOW_UPS.length]!;
+    return free(FOLLOW_UPS[(answers - 1) % FOLLOW_UPS.length]!);
   },
   async evaluate() {
-    return EVALUATION;
+    return free(EVALUATION);
   },
 };
